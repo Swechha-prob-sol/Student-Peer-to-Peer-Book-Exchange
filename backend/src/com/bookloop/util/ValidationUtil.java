@@ -6,35 +6,21 @@ import com.bookloop.model.ListingType;
 import java.util.regex.Pattern;
 
 /**
- * Reusable Data Validation Utility for BookLoop.
- * Demonstrates:
- * - String methods for input sanitation (trim, length, isEmpty, matches, startsWith)
- * - Wrapper class parsing and type conversions (Integer, Double)
- * - Custom domain exception handling with ValidationException
- * - Regular expression pattern matching for academic emails and phone numbers
- * - Comprehensive boundary checks and defensive programming
- * - Zero external framework dependencies (pure Java SE)
+ * Input validation helpers for students, books, requests, ratings, and system IDs.
  */
 public final class ValidationUtil {
 
-    // Regex for Indian & international academic emails: e.g. student@college.ac.in, name@univ.edu
+    // Academic or standard domains such as student@college.ac.in or name@univ.edu
     private static final Pattern ACADEMIC_EMAIL_PATTERN = Pattern.compile(
             "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.(ac\\.in|edu|edu\\.in|org|in|com)$",
             Pattern.CASE_INSENSITIVE
     );
 
-    // Regex for Indian standard mobile format: +91 XXXXX XXXXX or 10-digit number
-    private static final Pattern PHONE_PATTERN = Pattern.compile(
-            "^(\\+91[\\s-]?)?[6-9]\\d{9}$|^(\\+91\\s)?[6-9]\\d{4}[\\s-]\\d{5}$"
-    );
-
-    // Regex for system ID formats
     private static final Pattern STUDENT_ID_PATTERN = Pattern.compile("^STU\\d{3,}$");
     private static final Pattern BOOK_ID_PATTERN = Pattern.compile("^BK\\d{3,}$");
     private static final Pattern REQUEST_ID_PATTERN = Pattern.compile("^REQ\\d{3,}$");
     private static final Pattern RATING_ID_PATTERN = Pattern.compile("^REV\\d{3,}$");
 
-    // Realistic bounds
     public static final double MIN_BOOK_PRICE = 0.0;
     public static final double MAX_BOOK_PRICE = 50000.0;
     public static final int MIN_SEMESTER = 1;
@@ -42,7 +28,6 @@ public final class ValidationUtil {
     public static final double MIN_RATING = 1.0;
     public static final double MAX_RATING = 5.0;
 
-    // Private constructor to prevent instantiation of utility class
     private ValidationUtil() {
         throw new UnsupportedOperationException("ValidationUtil is a utility class and cannot be instantiated.");
     }
@@ -97,10 +82,8 @@ public final class ValidationUtil {
         if (phone == null || phone.trim().isEmpty()) {
             throw new ValidationException("phone", phone, "Phone number cannot be empty.");
         }
-        String trimmed = phone.trim();
-        // Normalize by removing spaces/hyphens to check digit count
-        String digitsOnly = trimmed.replaceAll("[\\s-+]", "");
-        if (digitsOnly.length() != 10 && digitsOnly.length() != 12) {
+        String digitsOnly = phone.trim().replaceAll("[\\s-+]", "");
+        if (!digitsOnly.matches("\\d{10}|\\d{12}")) {
             throw new ValidationException("phone", phone,
                     "Phone number must be a valid 10-digit Indian mobile number (e.g. +91 98765 43210 or 9876543210).");
         }
@@ -242,44 +225,37 @@ public final class ValidationUtil {
     // 3. ID Validation Methods
     // ==========================================
 
+    private static void validateIdFormat(String fieldName, String id, Pattern pattern, String emptyMsg, String formatMsg) {
+        if (id == null || id.trim().isEmpty()) {
+            throw new ValidationException(fieldName, id, emptyMsg);
+        }
+        if (!pattern.matcher(id.trim()).matches()) {
+            throw new ValidationException(fieldName, id, formatMsg);
+        }
+    }
+
     public static void validateStudentId(String studentId) {
-        if (studentId == null || studentId.trim().isEmpty()) {
-            throw new ValidationException("studentId", studentId, "Student ID cannot be empty.");
-        }
-        if (!STUDENT_ID_PATTERN.matcher(studentId.trim()).matches()) {
-            throw new ValidationException("studentId", studentId,
-                    "Invalid Student ID format. Expected 'STU' followed by digits (e.g., STU101).");
-        }
+        validateIdFormat("studentId", studentId, STUDENT_ID_PATTERN,
+                "Student ID cannot be empty.",
+                "Invalid Student ID format. Expected 'STU' followed by digits (e.g., STU101).");
     }
 
     public static void validateBookId(String bookId) {
-        if (bookId == null || bookId.trim().isEmpty()) {
-            throw new ValidationException("bookId", bookId, "Book ID cannot be empty.");
-        }
-        if (!BOOK_ID_PATTERN.matcher(bookId.trim()).matches()) {
-            throw new ValidationException("bookId", bookId,
-                    "Invalid Book ID format. Expected 'BK' followed by digits (e.g., BK201).");
-        }
+        validateIdFormat("bookId", bookId, BOOK_ID_PATTERN,
+                "Book ID cannot be empty.",
+                "Invalid Book ID format. Expected 'BK' followed by digits (e.g., BK201).");
     }
 
     public static void validateRequestId(String requestId) {
-        if (requestId == null || requestId.trim().isEmpty()) {
-            throw new ValidationException("requestId", requestId, "Request ID cannot be empty.");
-        }
-        if (!REQUEST_ID_PATTERN.matcher(requestId.trim()).matches()) {
-            throw new ValidationException("requestId", requestId,
-                    "Invalid Request ID format. Expected 'REQ' followed by digits (e.g., REQ301).");
-        }
+        validateIdFormat("requestId", requestId, REQUEST_ID_PATTERN,
+                "Request ID cannot be empty.",
+                "Invalid Request ID format. Expected 'REQ' followed by digits (e.g., REQ301).");
     }
 
     public static void validateRatingId(String ratingId) {
-        if (ratingId == null || ratingId.trim().isEmpty()) {
-            throw new ValidationException("ratingId", ratingId, "Rating ID cannot be empty.");
-        }
-        if (!RATING_ID_PATTERN.matcher(ratingId.trim()).matches()) {
-            throw new ValidationException("ratingId", ratingId,
-                    "Invalid Rating ID format. Expected 'REV' followed by digits (e.g., REV401).");
-        }
+        validateIdFormat("ratingId", ratingId, RATING_ID_PATTERN,
+                "Rating ID cannot be empty.",
+                "Invalid Rating ID format. Expected 'REV' followed by digits (e.g., REV401).");
     }
 
     // ==========================================

@@ -1,14 +1,7 @@
 package com.bookloop.util;
 
 /**
- * Generic Pair class to hold two related values.
- * Demonstrates:
- * - Generic class with multiple type parameters <K, V>
- * - Type safety through generics
- * - Useful for returning paired results (e.g., Book + Seller, ID + Name)
- *
- * @param <K> the type of the first element (key)
- * @param <V> the type of the second element (value)
+ * Immutable generic pair holding two related values (key and value).
  */
 public class GenericPair<K, V> {
     private final K key;

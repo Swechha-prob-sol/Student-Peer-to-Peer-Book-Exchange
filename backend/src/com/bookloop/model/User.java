@@ -4,42 +4,21 @@ import com.bookloop.interfaces.Displayable;
 import java.util.Objects;
 
 /**
- * Abstract base class representing a registered user in BookLoop.
- * Demonstrates:
- * - Abstraction (abstract class & abstract method)
- * - Encapsulation (private fields, validated getters/setters)
- * - this keyword & constructor chaining
- * - static counter & static validation
- * - Interface implementation (Displayable)
+ * Base class for registered users on the platform.
  */
 public abstract class User implements Displayable {
-    // Static counter for generating fallback IDs if needed
     private static int userCounter = 100;
 
-    // Encapsulated attributes
     private String id;
     private String name;
     private String email;
     private String phone;
     private String joinedDate;
 
-    /**
-     * Default constructor.
-     * Demonstrates 'this' constructor chaining.
-     */
     public User() {
         this("USR" + (++userCounter), "Anonymous Student", "student@college.edu", "+91 90000 00000", "2026-01-01");
     }
 
-    /**
-     * Parameterized constructor.
-     *
-     * @param id unique user ID
-     * @param name full name
-     * @param email college email address
-     * @param phone mobile phone number
-     * @param joinedDate registration date
-     */
     public User(String id, String name, String email, String phone, String joinedDate) {
         this.id = id != null ? id.trim() : "USR" + (++userCounter);
         this.setName(name);
@@ -48,10 +27,7 @@ public abstract class User implements Displayable {
         this.joinedDate = joinedDate != null ? joinedDate : "2026-01-01";
     }
 
-    // Abstract method to be overridden by subclasses (Polymorphism)
     public abstract void displayProfile();
-
-    // Getters and Setters with Encapsulation & Validation
 
     public String getId() {
         return id;

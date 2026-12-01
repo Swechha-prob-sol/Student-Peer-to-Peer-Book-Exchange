@@ -1,68 +1,33 @@
 package com.bookloop.util;
 
 /**
- * Utility class for string processing, validation, and formatting in BookLoop.
- * Demonstrates:
- * - String immutability and String Pool behavior
- * - String comparison (==, equals, equalsIgnoreCase, compareTo)
- * - String searching (indexOf, contains, startsWith, endsWith)
- * - String manipulation (substring, replace, trim, toUpperCase, toLowerCase, split, join)
- * - String formatting (String.format, printf-style)
- * - StringBuilder (mutable, non-synchronized, for single-threaded string building)
- * - StringBuffer (mutable, synchronized, for thread-safe string building)
- * - Wrapper classes (Integer, Double, Boolean) and auto-boxing/unboxing
- * - Parsing with wrapper classes (Integer.parseInt, Double.parseDouble, etc.)
- * - Multidimensional arrays for tabular data formatting
+ * Utility helpers for string formatting, CSV escaping/parsing, and tabular display.
  */
 public class StringUtils {
 
-    // ==========================================
-    // String Pool & Immutability Demonstration
-    // ==========================================
-
-    /**
-     * Demonstrates String Pool and immutability concepts.
-     * Prints educational output showing how String Pool works.
-     */
     public static void demonstrateStringPoolAndImmutability() {
         System.out.println("\n--- STRING POOL & IMMUTABILITY DEMONSTRATION ---");
 
-        // String Pool: Both reference the same object in the String Pool
         String s1 = "BookLoop";
         String s2 = "BookLoop";
-
-        // new String() creates a NEW object on the heap, outside the String Pool
         String s3 = new String("BookLoop");
 
-        // == compares REFERENCES (memory addresses)
-        System.out.println("s1 == s2 (both from String Pool):      " + (s1 == s2));      // true
-        System.out.println("s1 == s3 (s3 is new String on heap):   " + (s1 == s3));      // false
+        System.out.println("s1 == s2 (both from String Pool):      " + (s1 == s2));
+        System.out.println("s1 == s3 (s3 is new String on heap):   " + (s1 == s3));
+        System.out.println("s1.equals(s3) (content comparison):    " + s1.equals(s3));
 
-        // .equals() compares CONTENT (the actual character sequence)
-        System.out.println("s1.equals(s3) (content comparison):    " + s1.equals(s3));    // true
-
-        // intern() returns the String Pool reference
         String s4 = s3.intern();
-        System.out.println("s1 == s3.intern() (interned to Pool):  " + (s1 == s4));      // true
+        System.out.println("s1 == s3.intern() (interned to Pool):  " + (s1 == s4));
 
-        // String Immutability: operations return NEW strings, original unchanged
         String original = "Student Exchange";
         String upper = original.toUpperCase();
         String replaced = original.replace("Student", "Peer");
         System.out.println("\nOriginal string (unchanged):   \"" + original + "\"");
         System.out.println("After toUpperCase() (new obj): \"" + upper + "\"");
         System.out.println("After replace() (new obj):     \"" + replaced + "\"");
-        System.out.println("Original still same?           " + "Student Exchange".equals(original)); // true
+        System.out.println("Original still same?           " + "Student Exchange".equals(original));
     }
 
-    // ==========================================
-    // String Comparison Methods
-    // ==========================================
-
-    /**
-     * Compares two strings using multiple comparison methods.
-     * Demonstrates equals, equalsIgnoreCase, compareTo, ==.
-     */
     public static void demonstrateStringComparison(String a, String b) {
         System.out.println("\n--- STRING COMPARISON: \"" + a + "\" vs \"" + b + "\" ---");
         System.out.println("  equals():           " + a.equals(b));
@@ -71,22 +36,11 @@ public class StringUtils {
         System.out.println("  == (reference):     " + (a == b));
     }
 
-    // ==========================================
-    // String Searching
-    // ==========================================
-
-    /**
-     * Demonstrates string searching methods.
-     */
     public static boolean containsIgnoreCase(String source, String target) {
         if (source == null || target == null) return false;
         return source.toLowerCase().contains(target.toLowerCase());
     }
 
-    /**
-     * Finds the position of a keyword in text.
-     * Demonstrates indexOf, lastIndexOf.
-     */
     public static int findKeyword(String text, String keyword) {
         if (text == null || keyword == null) return -1;
         return text.toLowerCase().indexOf(keyword.toLowerCase());
@@ -196,20 +150,11 @@ public class StringUtils {
         return sb.toString();
     }
 
-    /**
-     * Builds a CSV line from book data using StringBuilder.
-     */
     public static String buildCSVLine(String... fields) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < fields.length; i++) {
             if (i > 0) sb.append(",");
-            // Escape commas and quotes in fields
-            String field = fields[i] != null ? fields[i] : "";
-            if (field.contains(",") || field.contains("\"") || field.contains("\n")) {
-                sb.append("\"").append(field.replace("\"", "\"\"")).append("\"");
-            } else {
-                sb.append(field);
-            }
+            sb.append(escapeCSV(fields[i]));
         }
         return sb.toString();
     }
@@ -408,12 +353,9 @@ public class StringUtils {
         System.out.println(divider);
     }
 
-    /**
-     * Escapes a field for CSV output.
-     */
     public static String escapeCSV(String field) {
         if (field == null) return "";
-        if (field.contains(",") || field.contains("\"") || field.contains("\n")) {
+        if (field.contains(",") || field.contains("\"") || field.contains("\n") || field.contains("\r")) {
             return "\"" + field.replace("\"", "\"\"") + "\"";
         }
         return field;

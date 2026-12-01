@@ -1,4 +1,5 @@
 Request_ID,Book_ID,Book_Title,Book_Price_INR,Seller_ID,Seller_Name,Requester_ID,Requester_Name,Request_Type,Offered_Book_ID,Offered_Book_Title,Request_Date,Status,Tracking_Step,Step_Description,Notes
+REQ307,BK201,Introduction to Algorithms (CLRS),650.00,STU102,Priya Patel,STU101,Aarav Sharma,Purchase,,,2026-12-01,PENDING,1,1/5 Request Sent,Can meet near library
 REQ306,BK203,Operating System Concepts (Dinosaur Book),380.00,STU104,Ananya Iyer,STU101,Aarav Sharma,Exchange,BK214,Theory of Computation by Sipser,2026-10-31,COMPLETED,5,5/5 Review Submitted,Book handed over at campus canteen. Exchanged successfully!
 REQ305,BK207,Higher Engineering Mathematics,350.00,STU103,Rohan Verma,STU107,Devansh Gupta,Purchase,,,2026-11-03,REJECTED,1,1/5 Request Sent,Offered lower price which was declined by seller.
 REQ304,BK201,Introduction to Algorithms (CLRS),650.00,STU102,Priya Patel,STU106,Sneha Reddy,Exchange,BK209,Compilers (Dragon Book),2026-11-05,ACCEPTED,2,2/5 Request Accepted,Happy to swap my Dragon Book for your CLRS algorithm book.

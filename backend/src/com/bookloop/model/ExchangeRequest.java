@@ -1,12 +1,7 @@
 package com.bookloop.model;
 
 /**
- * Concrete class representing a Book Exchange or Purchase transaction request.
- * Demonstrates:
- * - Inheritance (extends Request)
- * - super(...) call
- * - Method overriding (@Override processStatusUpdate, displayDetails, toString)
- * - State tracking logic (trackingStep 1 to 5)
+ * Represents a book exchange or purchase request along with its 5-stage tracking progress.
  */
 public class ExchangeRequest extends Request implements Comparable<ExchangeRequest> {
     private String bookId;

@@ -12,15 +12,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
- * Service demonstrating Lambda Expressions and Stream API for BookLoop operations.
- * Demonstrates:
- * - Functional interfaces (Predicate, Function, Consumer, Supplier, Comparator)
- * - Lambda expressions (single-line and block lambdas)
- * - Method references (static, instance, constructor)
- * - Stream API operations:
- *   - filter(), map(), sorted(), distinct(), limit(), skip()
- *   - collect(), forEach(), count(), reduce()
- *   - Collectors.toList(), Collectors.groupingBy(), Collectors.joining()
+ * Provides Stream API queries, aggregations, pagination, and functional-interface utilities.
  */
 public class StreamService {
 

@@ -1,11 +1,7 @@
 package com.bookloop.exception;
 
 /**
- * Custom unchecked exception thrown when a student is invalid or not found.
- * Demonstrates:
- * - Custom unchecked exception (extends RuntimeException)
- * - Difference between checked and unchecked exceptions
- * - Constructor overloading
+ * Thrown when a student record is missing or fails account rules.
  */
 public class InvalidStudentException extends RuntimeException {
 

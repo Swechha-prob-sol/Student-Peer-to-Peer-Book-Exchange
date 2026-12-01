@@ -5,7 +5,6 @@ import java.util.Comparator;
 
 /**
  * Comparator to sort Books by Title alphabetically (A to Z).
- * Demonstrates Comparator interface implementation.
  */
 public class BookTitleComparator implements Comparator<Book> {
     @Override

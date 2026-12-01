@@ -10,36 +10,25 @@ import java.io.IOException;
 import java.util.*;
 
 /**
- * In-memory Data Storage layer for BookLoop.
- * Demonstrates the core essential Java Collections Framework:
- * - HashMap: O(1) primary key lookup for students, books, and requests by unique ID
- * - HashSet: Fast constant-time uniqueness check to prevent duplicate email registrations
- * - ArrayList: Dynamic resizable lists for books, ratings, search results, and activity logs
- * - Collections utilities: sort(), unmodifiableList(), unmodifiableSet()
+ * Singleton in-memory store holding students, books, requests, ratings, and activity logs.
  */
 public class DataStore {
 
-    // Singleton instance
     private static DataStore instance;
 
-    // 1. HashMap: Fast primary key lookups by ID
     private final Map<String, Student> studentsMap = new HashMap<>();
     private final Map<String, Book> booksMap = new HashMap<>();
     private final Map<String, ExchangeRequest> requestsMap = new HashMap<>();
 
-    // 2. HashSet: Constant-time uniqueness check for student emails & subjects
     private final Set<String> registeredEmails = new HashSet<>();
     private final Set<String> uniqueSubjects = new HashSet<>();
     private final Set<String> uniqueAuthors = new HashSet<>();
 
-    // 3. ArrayList: Dynamic arrays for ratings, activity logs, and searches
     private final List<Rating> ratingsList = new ArrayList<>();
     private final List<String> activityLog = new ArrayList<>();
     private final List<String> recentSearches = new ArrayList<>();
 
-    // Private constructor for singleton pattern
     private DataStore() {
-        // Initialized via DummyData or file loading
     }
 
     public static synchronized DataStore getInstance() {
@@ -94,24 +83,17 @@ public class DataStore {
         return true;
     }
 
-    /**
-     * Saves all current in-memory data to CSV files.
-     */
     public void saveToFiles() throws IOException {
         synchronized (this) {
-            boolean success = false;
             try {
                 FileStorageManager.saveStudents(getAllStudents());
                 FileStorageManager.saveBooks(getAllBooks());
                 FileStorageManager.saveRequests(getAllRequests());
                 FileStorageManager.saveRatings(new ArrayList<>(ratingsList));
-                success = true;
-            } finally {
-                if (success) {
-                    logActivity("All data saved to files successfully.");
-                } else {
-                    logActivity("Data save attempt failed.");
-                }
+                logActivity("All data saved to files successfully.");
+            } catch (IOException e) {
+                logActivity("Data save attempt failed.");
+                throw e;
             }
         }
     }

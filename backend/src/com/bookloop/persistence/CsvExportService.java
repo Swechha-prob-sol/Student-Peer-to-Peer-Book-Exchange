@@ -11,18 +11,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
- * Dedicated CSV Export Service for BookLoop.
- * Generates clean, user-facing CSV datasets and analytics reports.
- *
- * Strict Architecture Rules:
- * - Completely decoupled from internal application persistence files in data/
- * - Never overwrites active persistence files (enforced via path validation guards)
- * - Writes all output into the dedicated exports/ directory
- * - Demonstrates Java syllabus I/O concepts:
- *   - Character streams: FileWriter & BufferedWriter
- *   - Byte streams: FileOutputStream for raw binary/text export
- *   - Exception handling: try-with-resources, IOException, defensive file validation
- *   - Robust CSV escaping (handles quotes, commas, newlines)
+ * Generates user-facing CSV exports and analytics reports into the exports/ folder
+ * without touching internal persistence files in data/.
  */
 public class CsvExportService {
 
@@ -131,38 +121,30 @@ public class CsvExportService {
         return results;
     }
 
-    // ==========================================
-    // 1. Export Students
-    // ==========================================
-
-    /**
-     * Exports student records to CSV using FileWriter + BufferedWriter.
-     */
     public ExportResult exportStudents(List<Student> students, String targetPath) throws IOException {
         assertNotPersistencePath(targetPath);
         ensureExportDirectory();
         File file = new File(targetPath);
 
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(file))) {
-            // Write CSV Header
             writer.write("Student_ID,Full_Name,College_Email,Phone,Joined_Date,College,Department,Semester,Rating,Review_Count,Books_Sold,Books_Exchanged");
             writer.newLine();
 
             for (Student s : students) {
-                StringBuilder line = new StringBuilder();
-                line.append(escape(s.getId())).append(",");
-                line.append(escape(s.getName())).append(",");
-                line.append(escape(s.getEmail())).append(",");
-                line.append(escape(s.getPhone())).append(",");
-                line.append(escape(s.getJoinedDate())).append(",");
-                line.append(escape(s.getCollege())).append(",");
-                line.append(escape(s.getDepartment())).append(",");
-                line.append(s.getSemester()).append(",");
-                line.append(String.format(Locale.US, "%.2f", s.getRating())).append(",");
-                line.append(s.getReviewCount()).append(",");
-                line.append(s.getBooksSold()).append(",");
-                line.append(s.getBooksExchanged());
-                writer.write(line.toString());
+                writer.write(StringUtils.buildCSVLine(
+                        s.getId(),
+                        s.getName(),
+                        s.getEmail(),
+                        s.getPhone(),
+                        s.getJoinedDate(),
+                        s.getCollege(),
+                        s.getDepartment(),
+                        String.valueOf(s.getSemester()),
+                        String.format(Locale.US, "%.2f", s.getRating()),
+                        String.valueOf(s.getReviewCount()),
+                        String.valueOf(s.getBooksSold()),
+                        String.valueOf(s.getBooksExchanged())
+                ));
                 writer.newLine();
             }
             writer.flush();
@@ -171,13 +153,6 @@ public class CsvExportService {
         return new ExportResult(file.getName(), file.getAbsolutePath(), students.size(), file.length(), true, "OK");
     }
 
-    // ==========================================
-    // 2. Export Books
-    // ==========================================
-
-    /**
-     * Exports all listed textbooks to CSV.
-     */
     public ExportResult exportBooks(List<Book> books, String targetPath) throws IOException {
         assertNotPersistencePath(targetPath);
         ensureExportDirectory();
@@ -188,26 +163,26 @@ public class CsvExportService {
             writer.newLine();
 
             for (Book b : books) {
-                StringBuilder line = new StringBuilder();
-                line.append(escape(b.getId())).append(",");
-                line.append(escape(b.getTitle())).append(",");
-                line.append(escape(b.getAuthor())).append(",");
-                line.append(escape(b.getIsbn())).append(",");
-                line.append(escape(b.getSubject())).append(",");
-                line.append(escape(b.getCategory())).append(",");
-                line.append(b.getSemester()).append(",");
-                line.append(escape(b.getEdition())).append(",");
-                line.append(escape(b.getCondition().getDisplayName())).append(",");
-                line.append(String.format(Locale.US, "%.2f", b.getPrice())).append(",");
-                line.append(escape(b.getListingType().getDisplayName())).append(",");
-                line.append(escape(b.getPreferredExchange())).append(",");
-                line.append(escape(b.getSellerId())).append(",");
-                line.append(escape(b.getSellerName())).append(",");
-                line.append(escape(b.getSellerCollege())).append(",");
-                line.append(String.format(Locale.US, "%.2f", b.getSellerRating())).append(",");
-                line.append(escape(b.getStatus())).append(",");
-                line.append(escape(b.getDateListed()));
-                writer.write(line.toString());
+                writer.write(StringUtils.buildCSVLine(
+                        b.getId(),
+                        b.getTitle(),
+                        b.getAuthor(),
+                        b.getIsbn(),
+                        b.getSubject(),
+                        b.getCategory(),
+                        String.valueOf(b.getSemester()),
+                        b.getEdition(),
+                        b.getCondition().getDisplayName(),
+                        String.format(Locale.US, "%.2f", b.getPrice()),
+                        b.getListingType().getDisplayName(),
+                        b.getPreferredExchange(),
+                        b.getSellerId(),
+                        b.getSellerName(),
+                        b.getSellerCollege(),
+                        String.format(Locale.US, "%.2f", b.getSellerRating()),
+                        b.getStatus(),
+                        b.getDateListed()
+                ));
                 writer.newLine();
             }
             writer.flush();
@@ -216,13 +191,6 @@ public class CsvExportService {
         return new ExportResult(file.getName(), file.getAbsolutePath(), books.size(), file.length(), true, "OK");
     }
 
-    // ==========================================
-    // 3. Export Exchange Requests History
-    // ==========================================
-
-    /**
-     * Exports full transaction and exchange request history to CSV.
-     */
     public ExportResult exportRequests(List<ExchangeRequest> requests, String targetPath) throws IOException {
         assertNotPersistencePath(targetPath);
         ensureExportDirectory();
@@ -233,24 +201,24 @@ public class CsvExportService {
             writer.newLine();
 
             for (ExchangeRequest r : requests) {
-                StringBuilder line = new StringBuilder();
-                line.append(escape(r.getId())).append(",");
-                line.append(escape(r.getBookId())).append(",");
-                line.append(escape(r.getBookTitle())).append(",");
-                line.append(String.format(Locale.US, "%.2f", r.getBookPrice())).append(",");
-                line.append(escape(r.getSellerId())).append(",");
-                line.append(escape(r.getSellerName())).append(",");
-                line.append(escape(r.getRequesterId())).append(",");
-                line.append(escape(r.getRequesterName())).append(",");
-                line.append(escape(r.getRequestType())).append(",");
-                line.append(escape(r.getOfferedBookId() != null ? r.getOfferedBookId() : "")).append(",");
-                line.append(escape(r.getOfferedBookTitle())).append(",");
-                line.append(escape(r.getRequestDate())).append(",");
-                line.append(escape(r.getStatus().name())).append(",");
-                line.append(r.getTrackingStep()).append(",");
-                line.append(escape(r.getTrackingStepDescription())).append(",");
-                line.append(escape(r.getNotes()));
-                writer.write(line.toString());
+                writer.write(StringUtils.buildCSVLine(
+                        r.getId(),
+                        r.getBookId(),
+                        r.getBookTitle(),
+                        String.format(Locale.US, "%.2f", r.getBookPrice()),
+                        r.getSellerId(),
+                        r.getSellerName(),
+                        r.getRequesterId(),
+                        r.getRequesterName(),
+                        r.getRequestType(),
+                        r.getOfferedBookId() != null ? r.getOfferedBookId() : "",
+                        r.getOfferedBookTitle(),
+                        r.getRequestDate(),
+                        r.getStatus().name(),
+                        String.valueOf(r.getTrackingStep()),
+                        r.getTrackingStepDescription(),
+                        r.getNotes()
+                ));
                 writer.newLine();
             }
             writer.flush();
@@ -259,13 +227,6 @@ public class CsvExportService {
         return new ExportResult(file.getName(), file.getAbsolutePath(), requests.size(), file.length(), true, "OK");
     }
 
-    // ==========================================
-    // 4. Export Seller Ratings & Reviews
-    // ==========================================
-
-    /**
-     * Exports peer reviews and ratings to CSV.
-     */
     public ExportResult exportRatings(List<Rating> ratings, String targetPath) throws IOException {
         assertNotPersistencePath(targetPath);
         ensureExportDirectory();
@@ -276,15 +237,15 @@ public class CsvExportService {
             writer.newLine();
 
             for (Rating r : ratings) {
-                StringBuilder line = new StringBuilder();
-                line.append(escape(r.getId())).append(",");
-                line.append(escape(r.getSellerId())).append(",");
-                line.append(escape(r.getReviewerId())).append(",");
-                line.append(escape(r.getReviewerName())).append(",");
-                line.append(String.format(Locale.US, "%.1f", r.getRating())).append(",");
-                line.append(escape(r.getComment())).append(",");
-                line.append(escape(r.getDate()));
-                writer.write(line.toString());
+                writer.write(StringUtils.buildCSVLine(
+                        r.getId(),
+                        r.getSellerId(),
+                        r.getReviewerId(),
+                        r.getReviewerName(),
+                        String.format(Locale.US, "%.1f", r.getRating()),
+                        r.getComment(),
+                        r.getDate()
+                ));
                 writer.newLine();
             }
             writer.flush();
@@ -369,7 +330,7 @@ public class CsvExportService {
             Map<String, Long> popularSubjects = reportService.getSubjectPopularityMap();
             int subjectRank = 1;
             for (Map.Entry<String, Long> e : popularSubjects.entrySet()) {
-                writer.write(String.format("%d,%s,%d", subjectRank++, escape(e.getKey()), e.getValue()));
+                writer.write(String.format("%d,%s,%d", subjectRank++, StringUtils.escapeCSV(e.getKey()), e.getValue()));
                 writer.newLine();
                 recordCount++;
             }
@@ -386,9 +347,9 @@ public class CsvExportService {
             for (ProjectReportService.SellerActivity sa : topSellers) {
                 writer.write(String.format(Locale.US, "%d,%s,%s,%s,%.1f,%d,%d,%d,%d",
                         sellerRank++,
-                        escape(sa.getStudent().getId()),
-                        escape(sa.getStudent().getName()),
-                        escape(sa.getStudent().getCollege()),
+                        StringUtils.escapeCSV(sa.getStudent().getId()),
+                        StringUtils.escapeCSV(sa.getStudent().getName()),
+                        StringUtils.escapeCSV(sa.getStudent().getCollege()),
                         sa.getRating(),
                         sa.getBooksListed(),
                         sa.getBooksSold(),
@@ -402,25 +363,5 @@ public class CsvExportService {
         }
 
         return new ExportResult(file.getName(), file.getAbsolutePath(), recordCount, file.length(), true, "OK");
-    }
-
-    // ==========================================
-    // CSV Escaping Helper
-    // ==========================================
-
-    /**
-     * Standard RFC-4180 CSV escaping.
-     * Escapes quotes by doubling them, and wraps the field in quotes if it contains commas, quotes, or newlines.
-     */
-    private static String escape(String value) {
-        if (value == null) return "";
-        String s = value;
-        if (s.contains("\"")) {
-            s = s.replace("\"", "\"\"");
-        }
-        if (s.contains(",") || s.contains("\"") || s.contains("\n") || s.contains("\r")) {
-            return "\"" + s + "\"";
-        }
-        return s;
     }
 }

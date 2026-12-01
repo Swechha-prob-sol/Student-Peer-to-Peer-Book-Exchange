@@ -1,11 +1,7 @@
 package com.bookloop.exception;
 
 /**
- * Custom checked exception thrown when an exchange request is invalid.
- * Demonstrates:
- * - Custom checked exception (extends Exception)
- * - Domain-specific error information
- * - Exception message formatting with StringBuilder
+ * Thrown when an exchange or purchase request violates transaction rules.
  */
 public class InvalidExchangeRequestException extends Exception {
 
@@ -32,10 +28,6 @@ public class InvalidExchangeRequestException extends Exception {
         this.reason = reason;
     }
 
-    /**
-     * Uses StringBuilder to format the error message.
-     * Demonstrates StringBuilder usage in exception handling.
-     */
     private static String formatMessage(String requestId, String reason) {
         StringBuilder sb = new StringBuilder();
         sb.append("Invalid exchange request");

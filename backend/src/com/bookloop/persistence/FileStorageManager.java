@@ -9,16 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * File-based persistence layer for BookLoop.
- * Demonstrates:
- * - FileInputStream and FileOutputStream (byte streams)
- * - FileReader and FileWriter (character streams)
- * - BufferedReader and BufferedWriter for efficiency
- * - StreamTokenizer for parsing
- * - Reading and writing CSV files
- * - Exception-safe resource management (try-with-resources, finally)
- * - Importing and exporting records
- * - Checked exceptions with throws clause
+ * Handles reading and writing BookLoop data files (CSV records, binary metadata, and text reports).
  */
 public class FileStorageManager {
 
@@ -57,44 +48,33 @@ public class FileStorageManager {
     // SAVE OPERATIONS (Writing to files)
     // ==========================================
 
-    /**
-     * Saves all students to CSV using FileWriter + BufferedWriter (character stream).
-     * Demonstrates: FileWriter, BufferedWriter, try-with-resources, throws.
-     */
     public static void saveStudents(List<Student> students) throws IOException {
         ensureDataDirectory();
-        // FileWriter is a character stream (writes chars)
-        // BufferedWriter wraps it for efficiency (buffers output)
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(STUDENTS_FILE))) {
-            // Write CSV header
             writer.write("id,name,email,phone,joinedDate,college,department,semester,rating,reviewCount,booksSold,booksExchanged");
             writer.newLine();
 
             for (Student s : students) {
-                StringBuilder line = new StringBuilder();
-                line.append(StringUtils.escapeCSV(s.getId())).append(",");
-                line.append(StringUtils.escapeCSV(s.getName())).append(",");
-                line.append(StringUtils.escapeCSV(s.getEmail())).append(",");
-                line.append(StringUtils.escapeCSV(s.getPhone())).append(",");
-                line.append(StringUtils.escapeCSV(s.getJoinedDate())).append(",");
-                line.append(StringUtils.escapeCSV(s.getCollege())).append(",");
-                line.append(StringUtils.escapeCSV(s.getDepartment())).append(",");
-                line.append(s.getSemester()).append(",");
-                line.append(s.getRating()).append(",");
-                line.append(s.getReviewCount()).append(",");
-                line.append(s.getBooksSold()).append(",");
-                line.append(s.getBooksExchanged());
-                writer.write(line.toString());
+                writer.write(StringUtils.buildCSVLine(
+                        s.getId(),
+                        s.getName(),
+                        s.getEmail(),
+                        s.getPhone(),
+                        s.getJoinedDate(),
+                        s.getCollege(),
+                        s.getDepartment(),
+                        String.valueOf(s.getSemester()),
+                        String.valueOf(s.getRating()),
+                        String.valueOf(s.getReviewCount()),
+                        String.valueOf(s.getBooksSold()),
+                        String.valueOf(s.getBooksExchanged())
+                ));
                 writer.newLine();
             }
             writer.flush();
         }
-        // try-with-resources automatically closes writer (finally equivalent)
     }
 
-    /**
-     * Saves all books to CSV using FileWriter.
-     */
     public static void saveBooks(List<Book> books) throws IOException {
         ensureDataDirectory();
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(BOOKS_FILE))) {
@@ -102,36 +82,33 @@ public class FileStorageManager {
             writer.newLine();
 
             for (Book b : books) {
-                StringBuilder line = new StringBuilder();
-                line.append(StringUtils.escapeCSV(b.getId())).append(",");
-                line.append(StringUtils.escapeCSV(b.getTitle())).append(",");
-                line.append(StringUtils.escapeCSV(b.getAuthor())).append(",");
-                line.append(StringUtils.escapeCSV(b.getIsbn())).append(",");
-                line.append(StringUtils.escapeCSV(b.getSubject())).append(",");
-                line.append(StringUtils.escapeCSV(b.getCategory())).append(",");
-                line.append(b.getSemester()).append(",");
-                line.append(StringUtils.escapeCSV(b.getEdition())).append(",");
-                line.append(StringUtils.escapeCSV(b.getCondition().name())).append(",");
-                line.append(b.getPrice()).append(",");
-                line.append(StringUtils.escapeCSV(b.getListingType().name())).append(",");
-                line.append(StringUtils.escapeCSV(b.getPreferredExchange())).append(",");
-                line.append(StringUtils.escapeCSV(b.getDescription())).append(",");
-                line.append(StringUtils.escapeCSV(b.getSellerId())).append(",");
-                line.append(StringUtils.escapeCSV(b.getSellerName())).append(",");
-                line.append(StringUtils.escapeCSV(b.getSellerCollege())).append(",");
-                line.append(b.getSellerRating()).append(",");
-                line.append(StringUtils.escapeCSV(b.getStatus())).append(",");
-                line.append(StringUtils.escapeCSV(b.getDateListed()));
-                writer.write(line.toString());
+                writer.write(StringUtils.buildCSVLine(
+                        b.getId(),
+                        b.getTitle(),
+                        b.getAuthor(),
+                        b.getIsbn(),
+                        b.getSubject(),
+                        b.getCategory(),
+                        String.valueOf(b.getSemester()),
+                        b.getEdition(),
+                        b.getCondition().name(),
+                        String.valueOf(b.getPrice()),
+                        b.getListingType().name(),
+                        b.getPreferredExchange(),
+                        b.getDescription(),
+                        b.getSellerId(),
+                        b.getSellerName(),
+                        b.getSellerCollege(),
+                        String.valueOf(b.getSellerRating()),
+                        b.getStatus(),
+                        b.getDateListed()
+                ));
                 writer.newLine();
             }
             writer.flush();
         }
     }
 
-    /**
-     * Saves all exchange requests to CSV.
-     */
     public static void saveRequests(List<ExchangeRequest> requests) throws IOException {
         ensureDataDirectory();
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(REQUESTS_FILE))) {
@@ -139,32 +116,29 @@ public class FileStorageManager {
             writer.newLine();
 
             for (ExchangeRequest r : requests) {
-                StringBuilder line = new StringBuilder();
-                line.append(StringUtils.escapeCSV(r.getId())).append(",");
-                line.append(StringUtils.escapeCSV(r.getBookId())).append(",");
-                line.append(StringUtils.escapeCSV(r.getBookTitle())).append(",");
-                line.append(r.getBookPrice()).append(",");
-                line.append(StringUtils.escapeCSV(r.getSellerId())).append(",");
-                line.append(StringUtils.escapeCSV(r.getSellerName())).append(",");
-                line.append(StringUtils.escapeCSV(r.getRequesterId())).append(",");
-                line.append(StringUtils.escapeCSV(r.getRequesterName())).append(",");
-                line.append(StringUtils.escapeCSV(r.getRequestType())).append(",");
-                line.append(StringUtils.escapeCSV(r.getOfferedBookId() != null ? r.getOfferedBookId() : "")).append(",");
-                line.append(StringUtils.escapeCSV(r.getOfferedBookTitle())).append(",");
-                line.append(StringUtils.escapeCSV(r.getRequestDate())).append(",");
-                line.append(StringUtils.escapeCSV(r.getStatus().name())).append(",");
-                line.append(r.getTrackingStep()).append(",");
-                line.append(StringUtils.escapeCSV(r.getNotes()));
-                writer.write(line.toString());
+                writer.write(StringUtils.buildCSVLine(
+                        r.getId(),
+                        r.getBookId(),
+                        r.getBookTitle(),
+                        String.valueOf(r.getBookPrice()),
+                        r.getSellerId(),
+                        r.getSellerName(),
+                        r.getRequesterId(),
+                        r.getRequesterName(),
+                        r.getRequestType(),
+                        r.getOfferedBookId() != null ? r.getOfferedBookId() : "",
+                        r.getOfferedBookTitle(),
+                        r.getRequestDate(),
+                        r.getStatus().name(),
+                        String.valueOf(r.getTrackingStep()),
+                        r.getNotes()
+                ));
                 writer.newLine();
             }
             writer.flush();
         }
     }
 
-    /**
-     * Saves all ratings to CSV.
-     */
     public static void saveRatings(List<Rating> ratings) throws IOException {
         ensureDataDirectory();
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(RATINGS_FILE))) {
@@ -172,15 +146,15 @@ public class FileStorageManager {
             writer.newLine();
 
             for (Rating r : ratings) {
-                StringBuilder line = new StringBuilder();
-                line.append(StringUtils.escapeCSV(r.getId())).append(",");
-                line.append(StringUtils.escapeCSV(r.getSellerId())).append(",");
-                line.append(StringUtils.escapeCSV(r.getReviewerId())).append(",");
-                line.append(StringUtils.escapeCSV(r.getReviewerName())).append(",");
-                line.append(r.getRating()).append(",");
-                line.append(StringUtils.escapeCSV(r.getComment())).append(",");
-                line.append(StringUtils.escapeCSV(r.getDate()));
-                writer.write(line.toString());
+                writer.write(StringUtils.buildCSVLine(
+                        r.getId(),
+                        r.getSellerId(),
+                        r.getReviewerId(),
+                        r.getReviewerName(),
+                        String.valueOf(r.getRating()),
+                        r.getComment(),
+                        r.getDate()
+                ));
                 writer.newLine();
             }
             writer.flush();

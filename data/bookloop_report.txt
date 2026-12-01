@@ -1,6 +1,6 @@
 ====================================================
    BOOKLOOP DATA EXPORT REPORT
-   Generated: 2026-11-23T18:28:52.387622300
+   Generated: 2026-11-24T11:53:07.234650300
 ====================================================
 
 STUDENTS (10 records)
@@ -22,7 +22,7 @@ BOOKS (25 records)
   [BK203] "Operating System Concepts (Dinosaur Book)" by Abraham Silberschatz, Peter B. Galvin, Greg Gagne | Rs.380 | Active
   [BK225] "Head First Java" by Kathy Sierra, Bert Bates | Rs.450 | Active
   [BK204] "Computer Networks: A Systems Approach" by Larry L. Peterson, Bruce S. Davie | Rs.420 | Active
-  [BK205] "Artificial Intelligence: A Modern Approach" by Stuart Russell, Peter Norvig | Rs.750 | Active
+  [BK205] "Artificial Intelligence: A Modern Approach" by Stuart Russell, Peter Norvig | Rs.750 | Pending
   [BK206] "Pattern Recognition and Machine Learning" by Christopher M. Bishop | Rs.680 | Active
   [BK221] "Cell and Molecular Biology: Concepts and Experiments" by Gerald Karp | Rs.480 | Active
   [BK222] "Basic Structural Analysis" by C.S. Reddy | Rs.360 | Active
@@ -53,7 +53,7 @@ EXCHANGE REQUESTS (8 records)
   [REQ304] Exchange for "Introduction to Algorithms (CLRS)" | Accepted | 2/5 Request Accepted
   [REQ303] Purchase for "Design Patterns: Elements of Reusable Object-Oriented Software" | Completed | 4/5 Exchange / Sale Completed
   [REQ302] Purchase for "Java: The Complete Reference" | Accepted | 3/5 Contact Established
-  [REQ301] Exchange for "Artificial Intelligence: A Modern Approach" | Pending | 1/5 Request Sent
+  [REQ301] Exchange for "Artificial Intelligence: A Modern Approach" | Accepted | 2/5 Request Accepted
 
 RATINGS (6 records)
 ----------------------------------------------------

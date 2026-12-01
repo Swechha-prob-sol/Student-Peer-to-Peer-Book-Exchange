@@ -9,21 +9,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Intelligent Book Recommendation Engine for BookLoop.
- * Recommends academic textbooks to students based on:
- * - Current semester alignment and curriculum progression
- * - Academic department & subject interest affinities
- * - Student budget and customized price ranges
- * - Automatic exclusion of books listed by the current student
- * - Strict exclusion of sold, exchanged, or unavailable books
- * - Seller reputation and physical book condition scores
- *
- * Demonstrates:
- * - ArrayList and HashMap data structures
- * - Lambda expressions and functional programming
- * - Stream API: filter(), map(), sorted(), distinct(), collect()
- * - Comparator creation, reverse ordering, and Comparator chaining
- * - Zero external framework dependencies
+ * Generates personalized book recommendations by scoring semester match,
+ * department subjects, seller rating, condition, and budget.
  */
 public class BookRecommendationService {
 
@@ -73,34 +60,16 @@ public class BookRecommendationService {
         ));
     }
 
-    // ==========================================
-    // Core Recommendation Method 1: Smart Personalization
-    // ==========================================
-
     /**
-     * Generates top recommended books tailored for a specific student.
-     * Evaluates:
-     * 1. Semester matching (exact semester +40, adjacent semester +20)
-     * 2. Department curriculum subject relevance (+30)
-     * 3. Seller trust score / rating (+ sellerRating * 4)
-     * 4. Physical book condition (+5 to +10)
-     *
-     * Invariants enforced:
-     * - Only available books (isAvailable() == true)
-     * - Excludes books listed by the requesting student
-     *
-     * Demonstrates: HashMap, ArrayList, Lambdas, Stream filter, map, sorted, Comparator.
+     * Ranks available non-self books by semester, department subjects, seller rating, condition, and price.
      */
     public List<Book> recommendForStudent(Student student, int limit) {
         if (student == null) {
             return getPopularAvailableBooks(limit);
         }
 
-        List<Book> availableBooks = store.getActiveBooks();
         String studentId = student.getId();
-
-        // 1. Filter out books uploaded by the same student & ensure availability
-        List<Book> candidates = availableBooks.stream()
+        List<Book> candidates = store.getActiveBooks().stream()
                 .filter(Book::isAvailable)
                 .filter(b -> !b.getSellerId().equalsIgnoreCase(studentId))
                 .collect(Collectors.toCollection(ArrayList::new));
@@ -109,63 +78,58 @@ public class BookRecommendationService {
             return Collections.emptyList();
         }
 
-        // 2. HashMap: compute and cache composite recommendation score for each candidate
         Map<String, Double> scoreMap = new HashMap<>();
         List<String> coreSubjects = getCoreSubjectsForDepartment(student.getDepartment());
-
-        for (Book b : candidates) {
-            double score = 0.0;
-
-            // Semester relevance
-            if (b.getSemester() == student.getSemester()) {
-                score += 40.0; // Exact semester match
-            } else if (Math.abs(b.getSemester() - student.getSemester()) == 1) {
-                score += 20.0; // Next or previous semester
-            } else {
-                score += 5.0;  // General curriculum
-            }
-
-            // Subject / Department relevance
-            boolean subjectMatch = coreSubjects.stream()
-                    .anyMatch(core -> b.getSubject().toLowerCase().contains(core.toLowerCase()) ||
-                                      b.getCategory().toLowerCase().contains(core.toLowerCase()) ||
-                                      b.getTitle().toLowerCase().contains(core.toLowerCase()));
-            if (subjectMatch) {
-                score += 30.0;
-            }
-
-            // Seller rating bonus (1.0 to 5.0 stars -> 4.0 to 20.0 points)
-            score += (b.getSellerRating() * 4.0);
-
-            // Condition bonus
-            if (b.getCondition() == Condition.LIKE_NEW) {
-                score += 10.0;
-            } else if (b.getCondition() == Condition.VERY_GOOD) {
-                score += 7.0;
-            } else if (b.getCondition() == Condition.GOOD) {
-                score += 4.0;
-            }
-
-            // Affordable price bonus (books under Rs. 500 get minor boost)
-            if (b.getPrice() > 0 && b.getPrice() <= 500.0) {
-                score += 5.0;
-            }
-
-            scoreMap.put(b.getId(), score);
+        for (Book book : candidates) {
+            scoreMap.put(book.getId(), scoreBookForStudent(book, student, coreSubjects));
         }
 
-        // 3. Comparator: sort by recommendation score descending, then by price ascending
         Comparator<Book> scoreComparator = Comparator
                 .comparingDouble((Book b) -> scoreMap.getOrDefault(b.getId(), 0.0))
                 .reversed()
                 .thenComparingDouble(Book::getPrice);
 
-        // 4. Stream pipeline: sorted -> distinct -> limit -> collect to ArrayList
         return candidates.stream()
                 .sorted(scoreComparator)
                 .distinct()
                 .limit(limit > 0 ? limit : 10)
                 .collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    private double scoreBookForStudent(Book book, Student student, List<String> coreSubjects) {
+        double score = 0.0;
+
+        if (book.getSemester() == student.getSemester()) {
+            score += 40.0;
+        } else if (Math.abs(book.getSemester() - student.getSemester()) == 1) {
+            score += 20.0;
+        } else {
+            score += 5.0;
+        }
+
+        boolean subjectMatch = coreSubjects.stream()
+                .anyMatch(core -> book.getSubject().toLowerCase().contains(core.toLowerCase()) ||
+                                  book.getCategory().toLowerCase().contains(core.toLowerCase()) ||
+                                  book.getTitle().toLowerCase().contains(core.toLowerCase()));
+        if (subjectMatch) {
+            score += 30.0;
+        }
+
+        score += book.getSellerRating() * 4.0;
+
+        if (book.getCondition() == Condition.LIKE_NEW) {
+            score += 10.0;
+        } else if (book.getCondition() == Condition.VERY_GOOD) {
+            score += 7.0;
+        } else if (book.getCondition() == Condition.GOOD) {
+            score += 4.0;
+        }
+
+        if (book.getPrice() > 0 && book.getPrice() <= 500.0) {
+            score += 5.0;
+        }
+
+        return score;
     }
 
     // ==========================================

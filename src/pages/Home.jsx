@@ -49,7 +49,7 @@ export const Home = () => {
 
   return (
     <div className="home-page">
-      {/* 1. CAMPUS ANNOUNCEMENT STRIP */}
+      {/* Campus Announcement Strip */}
       <div
         style={{
           backgroundColor: '#0f172a',
@@ -71,7 +71,7 @@ export const Home = () => {
         </div>
       </div>
 
-      {/* 2. COMPACT, HUMAN-DESIGNED HERO SECTION */}
+      {/* Hero Section */}
       <section
         style={{
           backgroundColor: '#ffffff',

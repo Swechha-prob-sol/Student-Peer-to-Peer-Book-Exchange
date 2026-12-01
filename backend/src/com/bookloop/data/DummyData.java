@@ -4,33 +4,20 @@ import com.bookloop.model.*;
 import com.bookloop.persistence.FileStorageManager;
 
 /**
- * Compulsory DummyData class providing realistic, high-fidelity Indian college mock data.
- * Features:
- * - 9 Realistic Indian student profiles from premier universities (DTU, BITS, IIT-B, VIT, NIT, etc.)
- * - 24 Diverse academic engineering/science textbook listings matching curriculum standards
- * - Realistic exchange and purchase requests covering all lifecycle statuses and tracking steps
- * - Verified peer ratings and reviews
- * - Automatic single-time initialization guard (prevents duplicate data creation)
- * - Loads from saved files first; falls back to dummy data only when no saved data exists
- * - Complete reset capability (resetToDefault)
+ * Loads initial student, book, request, and rating records when no saved CSV files exist,
+ * and supports resetting the store back to baseline data.
  */
 public class DummyData {
 
     private static boolean isInitialized = false;
 
-    /**
-     * Initializes data: loads from saved files if they exist, otherwise uses dummy data.
-     * Demonstrates conditional data loading to avoid overwriting saved records.
-     */
     public static synchronized void initialize(DataStore store) {
         if (isInitialized && !store.getAllBooks().isEmpty()) {
-            return; // Guard against duplicate data loading
+            return;
         }
 
-        // Try loading from saved files first
         try {
-            boolean loadedFromFile = store.loadFromFiles();
-            if (loadedFromFile) {
+            if (store.loadFromFiles()) {
                 System.out.println("[INFO] Data loaded from saved files.");
                 isInitialized = true;
                 return;
@@ -40,7 +27,6 @@ public class DummyData {
             System.out.println("[INFO] Falling back to dummy data...");
         }
 
-        // No saved data exists - load dummy data
         System.out.println("[INFO] No saved data found. Loading dummy data...");
         populateStudents(store);
         populateBooks(store);
@@ -50,13 +36,8 @@ public class DummyData {
         isInitialized = true;
     }
 
-    /**
-     * Resets the entire data store back to the clean baseline dummy records.
-     * Deletes saved files and reloads original dummy data.
-     */
     public static synchronized void resetToDefault(DataStore store) {
         store.clearAll();
-        // Delete saved files so dummy data is used on next start
         FileStorageManager.deleteAllDataFiles();
         isInitialized = false;
         populateStudents(store);

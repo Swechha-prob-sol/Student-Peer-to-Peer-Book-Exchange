@@ -33,6 +33,9 @@ public class RatingService {
         // Validate rating rules (bounds, no self-rating, comment length)
         ValidationUtil.validateRating(sellerId, reviewer.getId(), score, comment);
 
+        while (store.getAllRatings().stream().anyMatch(r -> r.getId().equals("REV" + nextRatingIdNum))) {
+            nextRatingIdNum++;
+        }
         String ratingId = "REV" + (nextRatingIdNum++);
         String date = LocalDate.now().toString();
 

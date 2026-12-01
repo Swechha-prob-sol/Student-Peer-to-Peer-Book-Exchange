@@ -1,13 +1,7 @@
 package com.bookloop.model;
 
 /**
- * Concrete class representing a College Student.
- * Demonstrates:
- * - Inheritance (extends User)
- * - super keyword
- * - Method overriding (@Override displayProfile, displayDetails, toString)
- * - Method overloading (updateRating methods)
- * - Encapsulation (validated fields: semester, rating)
+ * Represents a college student who can buy, sell, or exchange books.
  */
 public class Student extends User {
     private String college;
@@ -18,9 +12,6 @@ public class Student extends User {
     private int booksSold;
     private int booksExchanged;
 
-    /**
-     * Default constructor.
-     */
     public Student() {
         super();
         this.college = "Delhi Technological University (DTU)";
@@ -32,18 +23,11 @@ public class Student extends User {
         this.booksExchanged = 0;
     }
 
-    /**
-     * Parameterized constructor without initial stats.
-     */
     public Student(String id, String name, String email, String phone, String joinedDate,
                    String college, String department, int semester) {
         this(id, name, email, phone, joinedDate, college, department, semester, 5.0, 0, 0, 0);
     }
 
-    /**
-     * Full parameterized constructor.
-     * Demonstrates super() call to initialize base class members.
-     */
     public Student(String id, String name, String email, String phone, String joinedDate,
                    String college, String department, int semester, double rating,
                    int reviewCount, int booksSold, int booksExchanged) {
@@ -127,27 +111,17 @@ public class Student extends User {
         this.booksExchanged++;
     }
 
-    // Method Overloading: Method 1
     /**
-     * Updates seller rating with a new score.
-     * Computes the cumulative moving average.
-     *
-     * @param newScore score between 1.0 and 5.0
+     * Updates the seller's running average rating when a new review arrives.
      */
-    public void addRating(double newScore) {
+    public synchronized void addRating(double newScore) {
         double clampedScore = Math.max(1.0, Math.min(5.0, newScore));
         double totalScore = (this.rating * this.reviewCount) + clampedScore;
         this.reviewCount++;
         this.rating = Math.round((totalScore / this.reviewCount) * 10.0) / 10.0;
     }
 
-    // Method Overloading: Method 2 (accepts integer stars)
-    /**
-     * Overloaded method accepting integer star rating.
-     *
-     * @param starRating rating 1 to 5
-     */
-    public void addRating(int starRating) {
+    public synchronized void addRating(int starRating) {
         this.addRating((double) starRating);
     }
 

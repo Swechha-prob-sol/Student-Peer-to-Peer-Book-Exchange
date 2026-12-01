@@ -4,11 +4,7 @@ import com.bookloop.interfaces.Displayable;
 import java.util.Objects;
 
 /**
- * Abstract class representing a user interaction/transaction request.
- * Demonstrates:
- * - Abstraction
- * - Encapsulation
- * - Polymorphic method signatures
+ * Base class for transaction requests between students.
  */
 public abstract class Request implements Displayable {
     private static int requestCounter = 300;

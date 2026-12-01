@@ -5,7 +5,6 @@ import com.bookloop.data.DummyData;
 import com.bookloop.exception.*;
 import com.bookloop.model.*;
 import com.bookloop.persistence.CsvExportService;
-import com.bookloop.persistence.FileStorageManager;
 import com.bookloop.service.*;
 import com.bookloop.threading.AutoSaveManager;
 import com.bookloop.util.StringUtils;
@@ -14,17 +13,9 @@ import com.bookloop.util.ValidationUtil;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
- * Main Entry Point: BookLoop - Student Peer-to-Peer Book Exchange Platform.
- * Menu-driven Java console application demonstrating:
- * - Clean separation of UI (menus), Business Logic (Services), and Data (DataStore/DummyData)
- * - Dynamic student context switching (defaults to Aarav Sharma, DTU)
- * - Genuine student marketplace features (Browse, Search, Sort, Request, Rate, Recommend, Analyze)
- * - Robust input validation and user-friendly error recovery
- * - Background auto-save daemon thread for seamless persistence
- * - File I/O with clean CSV import and export
+ * Main console application for BookLoop (Student Peer-to-Peer Book Exchange).
  */
 public class BookExchangeSystem {
 
@@ -602,18 +593,16 @@ public class BookExchangeSystem {
         if ("Exchange".equals(reqType)) {
             List<Book> myBooks = bookService.getBooksBySeller(currentStudent.getId());
             if (myBooks.isEmpty()) {
-                System.out.println("\n[NOTE] You have not listed any books yet to offer for exchange.");
-                System.out.print("Enter title of book you can offer in person (or press Enter): ");
-                scanner.nextLine();
-                offeredBookId = null;
-            } else {
-                System.out.println("\nSelect one of your listed books to offer in exchange:");
-                for (int i = 0; i < myBooks.size(); i++) {
-                    System.out.printf("  %d. [%s] \"%s\"%n", (i + 1), myBooks.get(i).getId(), myBooks.get(i).getTitle());
-                }
-                int offIdx = readIntChoice("Select book to offer (1-" + myBooks.size() + "): ", 1, myBooks.size());
-                offeredBookId = myBooks.get(offIdx - 1).getId();
+                System.out.println("\n[NOTE] You need at least one listed book to propose a 1-to-1 book exchange.");
+                System.out.println("Please list a book first (Option 6), or send a Purchase request instead.");
+                return;
             }
+            System.out.println("\nSelect one of your listed books to offer in exchange:");
+            for (int i = 0; i < myBooks.size(); i++) {
+                System.out.printf("  %d. [%s] \"%s\"%n", (i + 1), myBooks.get(i).getId(), myBooks.get(i).getTitle());
+            }
+            int offIdx = readIntChoice("Select book to offer (1-" + myBooks.size() + "): ", 1, myBooks.size());
+            offeredBookId = myBooks.get(offIdx - 1).getId();
         }
 
         System.out.print("Enter message or meeting preference (e.g., 'Can meet at DTU library'): ");
@@ -970,9 +959,9 @@ public class BookExchangeSystem {
 
     private void handleSystemInfoAndReset() {
         System.out.println("\n=== SYSTEM ACTIVITY LOG & RESET DATA ===");
-        System.out.println(" 1. View In-Memory Activity Audit Log (LinkedList)");
-        System.out.println(" 2. View Unique Subjects Discovered (LinkedHashSet)");
-        System.out.println(" 3. View Alphabetical Authors Index (TreeSet)");
+        System.out.println(" 1. View Recent Activity Audit Log");
+        System.out.println(" 2. View Unique Subjects Discovered");
+        System.out.println(" 3. View Unique Authors Index");
         System.out.println(" 4. Reset DataStore to Baseline Dummy Dataset");
         System.out.println(" 5. Back");
 
@@ -980,19 +969,19 @@ public class BookExchangeSystem {
         switch (choice) {
             case 1:
                 List<String> logs = dataStore.getActivityLog();
-                System.out.println("\n--- RECENT ACTIVITY AUDIT TRAIL (LinkedList) ---");
+                System.out.println("\n--- RECENT ACTIVITY AUDIT TRAIL ---");
                 for (String l : logs) {
                     System.out.println("  " + l);
                 }
                 break;
             case 2:
-                System.out.println("\n--- UNIQUE SUBJECTS (LinkedHashSet) ---");
+                System.out.println("\n--- UNIQUE SUBJECTS ---");
                 for (String s : dataStore.getUniqueSubjects()) {
                     System.out.println("  • " + s);
                 }
                 break;
             case 3:
-                System.out.println("\n--- UNIQUE AUTHORS (TreeSet - Alphabetical) ---");
+                System.out.println("\n--- UNIQUE AUTHORS ---");
                 for (String a : dataStore.getUniqueAuthors()) {
                     System.out.println("  • " + a);
                 }
@@ -1017,26 +1006,17 @@ public class BookExchangeSystem {
 
     private void handleSaveData() {
         System.out.println("\n--- Saving All Data to Files ---");
-        boolean success = false;
         try {
-            FileStorageManager.saveStudents(studentService.getAllStudents());
-            FileStorageManager.saveBooks(bookService.getAllBooks());
-            FileStorageManager.saveRequests(exchangeService.getAllRequests());
-            FileStorageManager.saveRatings(new ArrayList<>(ratingService.getAllReviews()));
-            success = true;
+            dataStore.saveToFiles();
+            System.out.println("[SUCCESS] All data saved to CSV files in data/ directory.");
+            System.out.printf("  Students: %d | Books: %d | Requests: %d | Ratings: %d%n",
+                    studentService.getAllStudents().size(),
+                    bookService.getAllBooks().size(),
+                    exchangeService.getAllRequests().size(),
+                    ratingService.getAllReviews().size());
         } catch (IOException e) {
             System.out.println("[ERROR] Failed to save data: " + e.getMessage());
-        } finally {
-            if (success) {
-                System.out.println("[SUCCESS] All data saved to CSV files in data/ directory.");
-                System.out.printf("  Students: %d | Books: %d | Requests: %d | Ratings: %d%n",
-                        studentService.getAllStudents().size(),
-                        bookService.getAllBooks().size(),
-                        exchangeService.getAllRequests().size(),
-                        ratingService.getAllReviews().size());
-            } else {
-                System.out.println("[WARNING] Data save was incomplete. Check error above.");
-            }
+            System.out.println("[WARNING] Data save was incomplete. Check error above.");
         }
     }
 

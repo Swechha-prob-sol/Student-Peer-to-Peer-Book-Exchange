@@ -13,16 +13,10 @@ import com.bookloop.util.ValidationUtil;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Iterator;
 import java.util.List;
 
 /**
- * Service managing book catalog operations: creation, retrieval, search, sorting, and updates.
- * Demonstrates:
- * - Method Overloading (multiple search and query variations)
- * - Comparable and Comparator usage for sorting
- * - Iterator usage for filtering
- * - Business validation
+ * Manages book catalog operations: creation, retrieval, search, sorting, updates, and deletion.
  */
 public class BookService {
     private final DataStore store;
@@ -32,9 +26,6 @@ public class BookService {
         this.store = store;
     }
 
-    /**
-     * Creates and adds a new book listing to the exchange platform.
-     */
     public Book addBook(String title, String author, String isbn, String subject,
                         String category, int semester, String edition, Condition condition,
                         double price, ListingType listingType, String preferredExchange,
@@ -44,6 +35,9 @@ public class BookService {
         }
         ValidationUtil.validateBook(title, author, isbn, subject, semester, price, listingType);
 
+        while (store.getBook("BK" + nextBookIdNum) != null) {
+            nextBookIdNum++;
+        }
         String bookId = "BK" + (nextBookIdNum++);
         String dateListed = LocalDate.now().toString();
 

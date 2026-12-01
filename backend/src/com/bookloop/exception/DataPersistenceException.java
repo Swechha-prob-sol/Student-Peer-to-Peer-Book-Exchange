@@ -1,10 +1,7 @@
 package com.bookloop.exception;
 
 /**
- * Custom unchecked exception thrown when file persistence operations fail.
- * Demonstrates:
- * - Runtime exception for I/O-related business logic failures
- * - Wrapping lower-level IOException into domain exception
+ * Thrown when reading from or writing to local storage files fails.
  */
 public class DataPersistenceException extends RuntimeException {
 

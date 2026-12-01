@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { STORAGE_KEYS, getItem, setItem } from '../utils/localStorage';
 import { MOCK_BOOKS } from '../data/mockBooks';
 import { MOCK_REQUESTS } from '../data/mockRequests';
@@ -38,15 +38,22 @@ export const BookProvider = ({ children }) => {
 
   // Toast Notification state
   const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
 
   const showToast = (message, type = 'success') => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
     setToast({ id: Date.now(), message, type });
-    setTimeout(() => {
+    toastTimerRef.current = setTimeout(() => {
       setToast(null);
     }, 3800);
   };
 
   const hideToast = () => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
     setToast(null);
   };
 
@@ -240,6 +247,7 @@ export const BookProvider = ({ children }) => {
   };
 
   const advanceTrackingStep = (requestId, nextStep) => {
+    const targetReq = requests.find((r) => r.id === requestId);
     setRequests((prev) =>
       prev.map((req) => {
         if (req.id === requestId) {
@@ -252,6 +260,12 @@ export const BookProvider = ({ children }) => {
         return req;
       })
     );
+    if (nextStep === 4 && targetReq) {
+      updateBookStatus(
+        targetReq.bookId,
+        targetReq.requestType === 'Exchange' ? 'Exchanged' : 'Sold'
+      );
+    }
     showToast(`Exchange timeline advanced to Step ${nextStep}!`, 'success');
   };
 

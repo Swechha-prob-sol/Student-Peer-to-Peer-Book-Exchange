@@ -4,13 +4,10 @@ import com.bookloop.data.DataStore;
 import com.bookloop.model.*;
 import com.bookloop.util.ValidationUtil;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
- * Service managing peer-to-peer book exchange and purchase transactions,
- * lifecycle state machines, and visual progress tracking.
+ * Manages book purchase/exchange requests and their 5-stage progress lifecycle.
  */
 public class ExchangeService {
     private final DataStore store;
@@ -51,6 +48,9 @@ public class ExchangeService {
             offeredTitle = offered.getTitle();
         }
 
+        while (store.getRequest("REQ" + nextRequestIdNum) != null) {
+            nextRequestIdNum++;
+        }
         String requestId = "REQ" + (nextRequestIdNum++);
         String date = LocalDate.now().toString();
 

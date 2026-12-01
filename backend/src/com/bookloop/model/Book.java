@@ -3,14 +3,7 @@ package com.bookloop.model;
 import java.util.Objects;
 
 /**
- * Concrete class representing an academic textbook in BookLoop.
- * Demonstrates:
- * - Inheritance (extends Item)
- * - super(...) constructor invocation
- * - Natural sorting via Comparable<Book>
- * - Method overriding (@Override matchesKeyword, matchesSubject, matchesSemester, displayDetails, compareTo)
- * - Method overloading (isAffordable methods)
- * - Encapsulation (price validation, semester validation, condition/listingType enums)
+ * Represents a textbook listing in the BookLoop catalog.
  */
 public class Book extends Item implements Comparable<Book> {
     private String author;
@@ -29,9 +22,6 @@ public class Book extends Item implements Comparable<Book> {
     private String status; // "Active", "Pending", "Sold", "Exchanged"
     private String dateListed;
 
-    /**
-     * Default constructor.
-     */
     public Book() {
         super();
         this.author = "Unknown Author";
@@ -51,9 +41,6 @@ public class Book extends Item implements Comparable<Book> {
         this.dateListed = "2026-11-01";
     }
 
-    /**
-     * Simplified constructor for basic book listing.
-     */
     public Book(String id, String title, String author, String subject, int semester, double price,
                 ListingType listingType, String sellerId, String sellerName) {
         this(id, title, author, "ISBN-GEN", subject, "Computer Science", semester, "Latest Edition",
@@ -61,10 +48,6 @@ public class Book extends Item implements Comparable<Book> {
                 "Standard college textbook", sellerId, sellerName, "College Campus", 5.0, "Active", "2026-11-01");
     }
 
-    /**
-     * Full parameterized constructor.
-     * Demonstrates super() call to initialize Item base fields.
-     */
     public Book(String id, String title, String author, String isbn, String subject,
                 String category, int semester, String edition, Condition condition,
                 double price, ListingType listingType, String preferredExchange,

@@ -1,12 +1,7 @@
 package com.bookloop.exception;
 
 /**
- * Custom checked exception thrown when a book is not found in the system.
- * Demonstrates:
- * - Custom checked exception (extends Exception)
- * - Exception propagation with 'throws'
- * - Constructor chaining with super()
- * - Multiple constructors for flexibility
+ * Thrown when a requested book ID cannot be found in the catalog.
  */
 public class BookNotFoundException extends Exception {
 
@@ -14,25 +9,16 @@ public class BookNotFoundException extends Exception {
 
     private final String bookId;
 
-    /**
-     * Constructor with book ID.
-     */
     public BookNotFoundException(String bookId) {
         super("Book not found with ID: " + bookId);
         this.bookId = bookId;
     }
 
-    /**
-     * Constructor with book ID and custom message.
-     */
     public BookNotFoundException(String bookId, String message) {
         super(message);
         this.bookId = bookId;
     }
 
-    /**
-     * Constructor with book ID, message, and cause (exception chaining).
-     */
     public BookNotFoundException(String bookId, String message, Throwable cause) {
         super(message, cause);
         this.bookId = bookId;

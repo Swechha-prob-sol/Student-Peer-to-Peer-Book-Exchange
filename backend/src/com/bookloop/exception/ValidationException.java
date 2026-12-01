@@ -1,12 +1,7 @@
 package com.bookloop.exception;
 
 /**
- * Custom exception thrown when data validation fails in the BookLoop platform.
- * Demonstrates:
- * - Custom domain exception extending IllegalArgumentException (unchecked)
- * - Encapsulation of validation failure metadata (field name, invalid value, reason)
- * - Constructor overloading for flexible error reporting
- * - StringBuilder for formatted diagnostic messages
+ * Thrown when user input fails field-level validation rules.
  */
 public class ValidationException extends IllegalArgumentException {
 
@@ -44,9 +39,6 @@ public class ValidationException extends IllegalArgumentException {
         this.reason = reason;
     }
 
-    /**
-     * Formats diagnostic exception message using StringBuilder.
-     */
     private static String formatMessage(String fieldName, Object invalidValue, String reason) {
         StringBuilder sb = new StringBuilder();
         sb.append("Validation failed");

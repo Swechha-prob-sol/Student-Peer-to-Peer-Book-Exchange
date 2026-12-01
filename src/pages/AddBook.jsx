@@ -47,30 +47,30 @@ export const AddBook = () => {
   const [errors, setErrors] = useState({});
   const [isEditMode, setIsEditMode] = useState(false);
 
-  // If in edit mode, populate form with existing book data
+  // Populate the form once when opening in edit mode (?edit=bookId)
   useEffect(() => {
-    if (editId) {
-      const existing = getBookById(editId);
-      if (existing) {
-        setIsEditMode(true);
-        setFormData({
-          title: existing.title,
-          author: existing.author,
-          isbn: existing.isbn || '',
-          subject: existing.subject,
-          semester: String(existing.semester),
-          edition: existing.edition,
-          condition: existing.condition,
-          listingType: existing.listingType,
-          price: existing.price !== undefined ? String(existing.price) : '',
-          preferredExchange: existing.preferredExchange || '',
-          description: existing.description,
-          coverImage: existing.coverImage || ''
-        });
-        setImagePreview(existing.coverImage || '');
-      }
+    if (!editId) return;
+    const existing = getBookById(editId);
+    if (existing) {
+      setIsEditMode(true);
+      setFormData({
+        title: existing.title,
+        author: existing.author,
+        isbn: existing.isbn || '',
+        subject: existing.subject,
+        semester: String(existing.semester),
+        edition: existing.edition,
+        condition: existing.condition,
+        listingType: existing.listingType,
+        price: existing.price !== undefined ? String(existing.price) : '',
+        preferredExchange: existing.preferredExchange || '',
+        description: existing.description,
+        coverImage: existing.coverImage || ''
+      });
+      setImagePreview(existing.coverImage || '');
     }
-  }, [editId, getBookById]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editId]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;

@@ -5,12 +5,7 @@ import com.bookloop.interfaces.Searchable;
 import java.util.Objects;
 
 /**
- * Abstract class representing a general catalog item.
- * Demonstrates:
- * - Abstraction (implements Displayable, Searchable)
- * - Inheritance base for specific commodities like Book
- * - Encapsulation (protected/private fields, getters/setters)
- * - Constructor chaining
+ * Base class for searchable, displayable marketplace items.
  */
 public abstract class Item implements Displayable, Searchable {
     private static int itemCounter = 200;
@@ -20,16 +15,10 @@ public abstract class Item implements Displayable, Searchable {
     private String description;
     private String category;
 
-    /**
-     * Default constructor.
-     */
     public Item() {
         this("ITEM" + (++itemCounter), "Untitled Item", "General academic item", "General");
     }
 
-    /**
-     * Parameterized constructor.
-     */
     public Item(String id, String title, String description, String category) {
         this.id = id != null ? id.trim() : "ITEM" + (++itemCounter);
         setTitle(title);
@@ -37,10 +26,7 @@ public abstract class Item implements Displayable, Searchable {
         this.category = category != null ? category.trim() : "General";
     }
 
-    // Abstract method for polymorphism
     public abstract String getItemType();
-
-    // Getters and Setters
 
     public String getId() {
         return id;

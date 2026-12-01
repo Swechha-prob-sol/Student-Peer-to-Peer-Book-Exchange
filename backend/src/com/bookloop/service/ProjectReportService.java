@@ -7,23 +7,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Analytics and Executive Reporting Service for BookLoop.
- * Generates platform intelligence and operational analytics:
- * - Registered student population and college distributions
- * - Catalog inventory metrics (sale vs exchange vs dual-mode)
- * - Transaction lifecycle tracking (pending, accepted, rejected, completed)
- * - Academic subject popularity rankings
- * - Seller reputation and activity leaderboards
- * - Native array semester distribution matrices
- *
- * Demonstrates:
- * - Collections Framework (List, Map, Set)
- * - HashMap for dynamic aggregation and counting
- * - TreeMap for sorted indexing by academic subject
- * - Native primitive arrays for semester distribution modeling
- * - Loops and method abstraction
- * - Streams and Lambda expressions (groupingBy, counting, averagingDouble, sorted)
- * - High-fidelity formatting with String and StringBuilder
+ * Computes platform KPIs, subject rankings, semester distributions, and seller leaderboards.
  */
 public class ProjectReportService {
 
@@ -32,10 +16,6 @@ public class ProjectReportService {
     public ProjectReportService(DataStore store) {
         this.store = store;
     }
-
-    // ==========================================
-    // Core Aggregate Metrics
-    // ==========================================
 
     public int getTotalRegisteredStudents() {
         return store.getAllStudents().size();
@@ -49,19 +29,12 @@ public class ProjectReportService {
         return store.getActiveBooks().size();
     }
 
-    /**
-     * Books available for sale (FOR_SALE or BOTH listing type).
-     * Demonstrates: Stream filter with compound lambda predicate and count().
-     */
     public long getBooksAvailableForSaleCount() {
         return store.getActiveBooks().stream()
                 .filter(b -> b.getListingType() == ListingType.FOR_SALE || b.getListingType() == ListingType.BOTH)
                 .count();
     }
 
-    /**
-     * Books available for exchange (FOR_EXCHANGE or BOTH listing type).
-     */
     public long getBooksAvailableForExchangeCount() {
         return store.getActiveBooks().stream()
                 .filter(b -> b.getListingType() == ListingType.FOR_EXCHANGE || b.getListingType() == ListingType.BOTH)
@@ -74,37 +47,30 @@ public class ProjectReportService {
                 .count();
     }
 
-    public long getTotalPendingRequests() {
+    private long countRequestsByStatus(RequestStatus status) {
         return store.getAllRequests().stream()
-                .filter(r -> r.getStatus() == RequestStatus.PENDING)
+                .filter(r -> r.getStatus() == status)
                 .count();
+    }
+
+    public long getTotalPendingRequests() {
+        return countRequestsByStatus(RequestStatus.PENDING);
     }
 
     public long getTotalAcceptedRequests() {
-        return store.getAllRequests().stream()
-                .filter(r -> r.getStatus() == RequestStatus.ACCEPTED)
-                .count();
+        return countRequestsByStatus(RequestStatus.ACCEPTED);
     }
 
     public long getTotalRejectedRequests() {
-        return store.getAllRequests().stream()
-                .filter(r -> r.getStatus() == RequestStatus.REJECTED)
-                .count();
+        return countRequestsByStatus(RequestStatus.REJECTED);
     }
 
     public long getTotalCompletedRequests() {
-        return store.getAllRequests().stream()
-                .filter(r -> r.getStatus() == RequestStatus.COMPLETED)
-                .count();
+        return countRequestsByStatus(RequestStatus.COMPLETED);
     }
 
-    /**
-     * Calculates the overall platform average seller rating across all registered students.
-     * Demonstrates: Stream mapToDouble with average() and OptionalDouble.
-     */
     public double getAverageSellerRating() {
-        List<Student> students = store.getAllStudents();
-        return students.stream()
+        return store.getAllStudents().stream()
                 .mapToDouble(Student::getRating)
                 .average()
                 .orElse(0.0);

@@ -4,11 +4,7 @@ import com.bookloop.interfaces.Displayable;
 import java.util.Objects;
 
 /**
- * Class representing a peer review and star rating given to a seller.
- * Demonstrates:
- * - Encapsulation (rating bounds checking between 1.0 and 5.0)
- * - Interface implementation (Displayable)
- * - Overridden toString, equals, hashCode
+ * Represents a peer review and star rating submitted for a seller.
  */
 public class Rating implements Displayable {
     private static int ratingCounter = 400;
