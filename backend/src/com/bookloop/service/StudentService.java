@@ -5,9 +5,7 @@ import com.bookloop.model.Student;
 import com.bookloop.util.ValidationUtil;
 import java.util.List;
 
-/**
- * Handles student registration, duplicate-email checks, and profile lookups.
- */
+// student register, duplicate email check wagera yaha hota h
 public class StudentService {
     private final DataStore store;
     private static int nextStudentIdNum = 110;

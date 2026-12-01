@@ -1,8 +1,6 @@
 package com.bookloop.model;
 
-/**
- * Enum representing book listing modalities.
- */
+// book sale pe hai ya exchange ke liye, ya dono
 public enum ListingType {
     FOR_SALE("For Sale"),
     FOR_EXCHANGE("For Exchange"),

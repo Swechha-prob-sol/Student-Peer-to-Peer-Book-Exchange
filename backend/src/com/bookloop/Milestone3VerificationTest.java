@@ -14,14 +14,7 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.util.*;
 
-/**
- * Automated Verification Test Suite for Milestone 3 Requirements:
- * 1. Book Recommendation Service (Smart, Semester, Subject, Price range, Non-self, Available only)
- * 2. Project Analytics & Reporting Service (KPIs, Collections, HashMap, TreeMap, Native Array, StringBuilder)
- * 3. Data Validation Utility (Student, Book, Exchange, Rating, ID formats, ValidationException)
- * 4. CSV Export Service (Decoupled exports/ directory, 5 CSV files, Protection of persistence data)
- * 5. Edge cases: Invalid inputs, Empty records, Self-trading, Self-rating, Concurrency, Persistence restart.
- */
+// test suite for milestone 3 features (recs, analytics, validation, csv export, concurrency)
 public class Milestone3VerificationTest {
 
     private static int testsPassed = 0;
@@ -38,16 +31,12 @@ public class Milestone3VerificationTest {
         ExchangeService exchangeService = new ExchangeService(store);
         RatingService ratingService = new RatingService(store);
 
-        // Initialize with baseline data
+        // load initial data
         DummyData.initialize(store);
 
         BookRecommendationService recService = new BookRecommendationService(store);
         ProjectReportService reportService = new ProjectReportService(store);
         CsvExportService exportService = new CsvExportService("exports");
-
-        // ====================================================================
-        // FEATURE 1: BOOK RECOMMENDATION SERVICE VERIFICATION
-        // ====================================================================
 
         test("M3-01: Recommendation - Smart Personalization for Student Context", () -> {
             Student aarav = studentService.getStudentById("STU101"); // DTU, CSE, Sem 5
@@ -57,7 +46,7 @@ public class Milestone3VerificationTest {
             assertCondition(!recs.isEmpty(), "Recommendations generated for Aarav");
             assertCondition(recs.size() <= 5, "Result obeys limit parameter");
 
-            // Verify invariant 1: None of the recommended books are uploaded by Aarav
+            // khud ki listed book recommend nhi honi chahiye
             for (Book b : recs) {
                 assertCondition(!b.getSellerId().equalsIgnoreCase(aarav.getId()),
                         "Invariant Violated: Recommended student's own book: " + b.getId());
@@ -65,7 +54,7 @@ public class Milestone3VerificationTest {
                         "Invariant Violated: Recommended unavailable book: " + b.getId());
             }
 
-            // Verify top recommendation relevance (Sem 5, CS related, or high seller rating)
+            // top rec check
             Book topRec = recs.get(0);
             assertCondition(topRec != null, "Top recommendation exists");
             assertCondition(topRec.getSellerRating() >= 4.0, "Top recommendation has high seller rating");
@@ -120,11 +109,11 @@ public class Milestone3VerificationTest {
             List<String> distinctSubjects = recService.getAvailableDistinctSubjects();
             assertCondition(!distinctSubjects.isEmpty(), "Distinct subjects list is non-empty");
 
-            // Verify distinctness using Set comparison
+            // check all subjects are unique
             Set<String> set = new HashSet<>(distinctSubjects);
             assertCondition(distinctSubjects.size() == set.size(), "All subjects in list are distinct");
 
-            // Verify recommendation reason generator
+            // check reason string
             Book testBook = bookService.getBookById("BK201"); // Algorithms
             Student student = studentService.getStudentById("STU101");
             String reason = recService.getRecommendationReason(testBook, student);
@@ -132,10 +121,6 @@ public class Milestone3VerificationTest {
             assertCondition(reason.contains("★") || reason.contains("Semester") || reason.contains("curriculum"),
                     "Reason includes rating or curriculum context");
         });
-
-        // ====================================================================
-        // FEATURE 2: PROJECT ANALYTICS & REPORTS VERIFICATION
-        // ====================================================================
 
         test("M3-06: Analytics - Core Platform Aggregate Metrics & KPIs", () -> {
             int students = reportService.getTotalRegisteredStudents();
@@ -159,7 +144,7 @@ public class Milestone3VerificationTest {
             Map<String, Long> popular = reportService.getSubjectPopularityMap();
             assertCondition(!popular.isEmpty(), "Subject popularity map non-empty");
 
-            // Verify descending order of counts
+            // count descending hona chahiye
             long previousCount = Long.MAX_VALUE;
             for (Map.Entry<String, Long> entry : popular.entrySet()) {
                 assertCondition(entry.getValue() <= previousCount, "Popularity map properly sorted descending");
@@ -199,7 +184,7 @@ public class Milestone3VerificationTest {
             assertCondition(!topSellers.isEmpty(), "Top sellers leaderboard generated");
             assertCondition(topSellers.size() <= 5, "Obeys limit parameter");
 
-            // Verify descending order by activity score
+            // score descending order check
             for (int i = 1; i < topSellers.size(); i++) {
                 assertCondition(topSellers.get(i - 1).getTotalActivityScore() >= topSellers.get(i).getTotalActivityScore(),
                         "Leaderboard sorted descending by activity score");
@@ -216,10 +201,6 @@ public class Milestone3VerificationTest {
             assertCondition(fullReport.contains("MOST ACTIVE STUDENT SELLERS LEADERBOARD"), "Contains Section 5");
             assertCondition(fullReport.contains("CAMPUS & UNIVERSITY PARTICIPATION"), "Contains Section 6");
         });
-
-        // ====================================================================
-        // FEATURE 3: DATA VALIDATION UTILITY (ValidationUtil) VERIFICATION
-        // ====================================================================
 
         test("M3-12: ValidationUtil - Valid Inputs Pass Without Exception", () -> {
             // Student
@@ -363,10 +344,6 @@ public class Milestone3VerificationTest {
             assertCondition(caughtHigh, "Rating > 5.0 rejected");
         });
 
-        // ====================================================================
-        // FEATURE 4: CSV EXPORT SERVICE (CsvExportService) VERIFICATION
-        // ====================================================================
-
         test("M3-17: CsvExportService - Batch Export All 5 Datasets to exports/ Directory", () -> {
             List<CsvExportService.ExportResult> results = exportService.exportAll(store, reportService);
             assertCondition(results.size() == 5, "Exported exactly 5 datasets: students, books, requests, ratings, analytics");
@@ -380,7 +357,7 @@ public class Milestone3VerificationTest {
                 assertCondition(f.exists(), "Export file exists on disk: " + f.getAbsolutePath());
             }
 
-            // Verify readability of exported students CSV
+            // check exported csv can be read back
             File stuFile = new File("exports/students_export.csv");
             try (BufferedReader reader = new BufferedReader(new FileReader(stuFile))) {
                 String header = reader.readLine();
@@ -392,7 +369,7 @@ public class Milestone3VerificationTest {
         });
 
         test("M3-18: CsvExportService - Strict Protection of Persistence Files", () -> {
-            // Attempting to export to data/students.csv must throw SecurityException
+            // data/ folder me export allow nhi hona chahiye
             boolean protectedFromOverwrite = false;
             try {
                 exportService.exportStudents(store.getAllStudents(), "data/students.csv");
@@ -403,10 +380,6 @@ public class Milestone3VerificationTest {
             }
             assertCondition(protectedFromOverwrite, "CsvExportService strictly protected persistence files from overwrite");
         });
-
-        // ====================================================================
-        // FEATURE 5: CONCURRENCY, RESTART PERSISTENCE & INTEGRATION
-        // ====================================================================
 
         test("M3-19: Concurrency - Concurrent Read Access to Recommendations & Reports", () -> {
             final boolean[] failed = {false};
@@ -446,14 +419,14 @@ public class Milestone3VerificationTest {
             );
             assertCondition(newListing != null, "New validated book added");
 
-            // Verify BookRecommendationService immediately finds this new listing for another student
+            // check newly added book shows up in recs immediately
             Student buyer = studentService.getStudentById("STU101");
             List<Book> cloudRecs = recService.recommendBySubjects(Collections.singletonList("Cloud Computing"), buyer.getId());
             assertCondition(!cloudRecs.isEmpty(), "New book immediately discoverable by recommendation engine");
             assertCondition(cloudRecs.stream().anyMatch(b -> b.getId().equals(newListing.getId())),
                     "Newly added book included in recommendation results");
 
-            // Clean up: delete newly added listing so store stays pristine
+            // test book hata do last me
             bookService.deleteBook(newListing.getId(), seller.getId());
         });
 

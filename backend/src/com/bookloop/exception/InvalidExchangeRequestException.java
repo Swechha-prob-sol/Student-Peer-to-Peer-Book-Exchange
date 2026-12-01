@@ -1,8 +1,6 @@
 package com.bookloop.exception;
 
-/**
- * Thrown when an exchange or purchase request violates transaction rules.
- */
+// thrown when exchange ya purchase reqest rules break karti hai
 public class InvalidExchangeRequestException extends Exception {
 
     private static final long serialVersionUID = 1L;

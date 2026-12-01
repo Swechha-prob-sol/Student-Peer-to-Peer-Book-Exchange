@@ -1,8 +1,6 @@
 package com.bookloop.util;
 
-/**
- * Immutable generic pair holding two related values (key and value).
- */
+// simple key-value pair helper class
 public class GenericPair<K, V> {
     private final K key;
     private final V value;

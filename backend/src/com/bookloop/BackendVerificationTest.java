@@ -16,15 +16,7 @@ import java.util.*;
 import java.util.function.*;
 import java.util.stream.Collectors;
 
-/**
- * Automated Test and Verification Suite for Milestones 1, 2, and 3.
- * Tests every required syllabus concept and feature across:
- * - Milestone 1: OOP, Collections, Comparators, Interfaces, Method Overloading/Overriding
- * - Milestone 2: Strings, Arrays, Wrapper Classes, Exceptions, Multithreading,
- *                Lambda & Streams, Generics, File Handling & Persistence, Dummy Data Integration.
- * - Milestone 3: Book Recommendation Engine, Platform Analytics & Reports,
- *                Data Validation Utility, CSV Export Service (exports/), Concurrency & Restarts.
- */
+// combined test runner for milestone 1, 2 and 3 features
 public class BackendVerificationTest {
 
     private static int testsPassed = 0;
@@ -45,12 +37,8 @@ public class BackendVerificationTest {
         ProjectReportService reportService = new ProjectReportService(store);
         CsvExportService exportService = new CsvExportService("exports");
 
-        // 1. Initialize Dummy Data
+        // load dummy data first
         DummyData.initialize(store);
-
-        // ====================================================================
-        // MILESTONE 1 VERIFICATION
-        // ====================================================================
 
         test("M1-01: Dummy Data Loading & Verification", () -> {
             List<Student> students = studentService.getAllStudents();
@@ -72,7 +60,7 @@ public class BackendVerificationTest {
             assertCondition(s != null && s.getName().equals("Tanvi Joshi"), "Student registered successfully");
             assertCondition(s.getCollege().contains("COEP"), "College matches");
 
-            // Attempt duplicate email registration -> must throw exception
+            // same email dubara register nhi hona chahiye
             boolean duplicateRejected = false;
             try {
                 studentService.registerStudent(
@@ -107,19 +95,19 @@ public class BackendVerificationTest {
         });
 
         test("M1-05: Search Books with Method Overloading", () -> {
-            // Overloaded method 1: Keyword search
+            // keyword search
             List<Book> algo = bookService.searchBooks("Algorithms");
             assertCondition(!algo.isEmpty(), "Keyword search found algorithm book");
 
-            // Overloaded method 2: Subject and semester
+            // subject + sem search
             List<Book> osBooks = bookService.searchBooks("Operating Systems", 4);
             assertCondition(!osBooks.isEmpty(), "Subject + Semester search found matching book");
 
-            // Overloaded method 3: Semester
+            // only sem
             List<Book> sem3 = bookService.searchBooksBySemester(3);
             assertCondition(!sem3.isEmpty(), "Semester 3 filter found books");
 
-            // Overloaded method 4: Author
+            // author wise
             List<Book> silberschatz = bookService.searchBooksByAuthor("Silberschatz");
             assertCondition(silberschatz.size() >= 2, "Author search found Silberschatz textbooks");
         });
@@ -129,7 +117,7 @@ public class BackendVerificationTest {
             assertCondition(b != null, "Book BK201 exists");
             assertCondition(b.getAuthor().contains("Cormen"), "Author is Cormen (CLRS)");
 
-            // Polymorphic Displayable call
+            // polymorphism test
             Displayable disp = b;
             assertCondition(disp != null, "Polymorphic reference assigned to Displayable interface");
 
@@ -205,21 +193,21 @@ public class BackendVerificationTest {
         test("M1-11: Sorting Books with Comparators & Comparable", () -> {
             List<Book> books = bookService.getAvailableBooks();
 
-            // Natural sorting (Comparable<Book>)
+            // natural sort check
             List<Book> natural = bookService.sortBooksNaturally(books);
             for (int i = 0; i < natural.size() - 1; i++) {
                 assertCondition(natural.get(i).getTitle().compareToIgnoreCase(natural.get(i + 1).getTitle()) <= 0,
                         "Natural sorting order maintained");
             }
 
-            // Price Low to High
+            // price kam se jyada
             List<Book> priceLow = bookService.sortByPriceLowToHigh(books);
             for (int i = 0; i < priceLow.size() - 1; i++) {
                 assertCondition(priceLow.get(i).getPrice() <= priceLow.get(i + 1).getPrice(),
                         "Price ascending order maintained");
             }
 
-            // Price High to Low
+            // price high to low
             List<Book> priceHigh = bookService.sortByPriceHighToLow(books);
             for (int i = 0; i < priceHigh.size() - 1; i++) {
                 assertCondition(priceHigh.get(i).getPrice() >= priceHigh.get(i + 1).getPrice(),
@@ -233,7 +221,7 @@ public class BackendVerificationTest {
             assertCondition(!store.getUniqueSubjects().isEmpty(), "HashSet of unique subjects populated");
             assertCondition(!store.getActivityLog().isEmpty(), "ArrayList activity log functioning");
 
-            // Iterator test: safe traversal over collection
+            // iterator check
             int count = 0;
             Iterator<Book> it = store.getAllBooks().iterator();
             while (it.hasNext()) {
@@ -241,10 +229,6 @@ public class BackendVerificationTest {
             }
             assertCondition(count == store.getAllBooks().size(), "Iterator traversed all elements accurately");
         });
-
-        // ====================================================================
-        // MILESTONE 2 VERIFICATION
-        // ====================================================================
 
         test("M2-01: String Pool & String Immutability", () -> {
             String s1 = "BookLoop";
@@ -313,17 +297,17 @@ public class BackendVerificationTest {
         });
 
         test("M2-04: Wrapper Classes, Auto-boxing, Auto-unboxing & Parsing", () -> {
-            // Auto-boxing: primitive -> Wrapper
+            // autoboxing test
             int primitiveInt = 42;
-            Integer boxedInt = primitiveInt; // Auto-boxing
+            Integer boxedInt = primitiveInt;
             assertCondition(boxedInt.intValue() == 42, "Auto-boxing correctly wraps primitive int");
 
-            // Auto-unboxing: Wrapper -> primitive
+            // unboxing test
             Double boxedDouble = Double.valueOf(99.99);
-            double primitiveDouble = boxedDouble; // Auto-unboxing
+            double primitiveDouble = boxedDouble;
             assertCondition(primitiveDouble == 99.99, "Auto-unboxing correctly unwraps Double");
 
-            // Parsing with Wrapper methods
+            // string parsing
             int parsedInt = Integer.parseInt("2026");
             double parsedDouble = Double.parseDouble("499.50");
             boolean parsedBool = Boolean.parseBoolean("true");
@@ -633,36 +617,32 @@ public class BackendVerificationTest {
         });
 
         test("M2-20: Persistence Across Restart & Dummy Data Integration", () -> {
-            // 1. Save state
+            // save current state
             store.saveToFiles();
 
-            // 2. Clear in-memory DataStore (simulating application shutdown)
+            // clear memory to simulate restart
             store.clearAll();
             assertCondition(store.getAllStudents().isEmpty(), "In-memory store cleared (app shut down)");
             assertCondition(store.getAllBooks().isEmpty(), "No books in memory");
 
-            // 3. Restart application initialization: loads saved files, NOT overwriting with dummy data
+            // reload from csv
             boolean loaded = store.loadFromFiles();
             assertCondition(loaded, "Application restart successfully loaded data from files");
             assertCondition(store.getAllStudents().size() >= 9, "Restored all students from file");
             assertCondition(store.getAllBooks().size() >= 24, "Restored all books from file");
 
-            // 4. Verify dummy data was NOT re-added as duplicates
+            // duplicate nhi banna chahiye
             assertCondition(store.getStudent("STU101") != null, "STU101 exists");
             assertCondition(store.getAllStudents().stream().filter(s -> s.getId().equals("STU101")).count() == 1,
                     "No duplicate student records exist after restart");
 
-            // 5. Test reset-to-original-dummy-data
+            // reset check
             DummyData.resetToDefault(store);
             assertCondition(store.getAllStudents().size() == 9, "Reset restored baseline 9 students");
             assertCondition(store.getAllBooks().size() == 24, "Reset restored baseline 24 books");
             assertCondition(store.getAllRequests().size() == 6, "Reset restored baseline 6 requests");
             assertCondition(store.getAllRatings().size() == 5, "Reset restored baseline 5 ratings");
         });
-
-        // ====================================================================
-        // MILESTONE 3 VERIFICATION
-        // ====================================================================
 
         test("M3-01: BookRecommendationService: Smart Student Personalization", () -> {
             Student aarav = studentService.getStudentById("STU101");
@@ -864,7 +844,7 @@ public class BackendVerificationTest {
     }
 
     private static void testExceptionPropagationHelper() throws BookNotFoundException {
-        // Throws checked exception to verify propagation
+        // helper for checking exception propagation
         throw new BookNotFoundException("PROPAGATION_TEST_ID");
     }
 

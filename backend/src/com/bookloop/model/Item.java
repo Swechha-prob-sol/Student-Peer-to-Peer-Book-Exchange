@@ -4,9 +4,7 @@ import com.bookloop.interfaces.Displayable;
 import com.bookloop.interfaces.Searchable;
 import java.util.Objects;
 
-/**
- * Base class for searchable, displayable marketplace items.
- */
+// base class for items jo search aur display ho skte hai
 public abstract class Item implements Displayable, Searchable {
     private static int itemCounter = 200;
 

@@ -1,8 +1,6 @@
 package com.bookloop.exception;
 
-/**
- * Thrown when a requested book ID cannot be found in the catalog.
- */
+// book id catalog me nhi mila toh ye throw hota h
 public class BookNotFoundException extends Exception {
 
     private static final long serialVersionUID = 1L;

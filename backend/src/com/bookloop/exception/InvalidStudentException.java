@@ -1,8 +1,6 @@
 package com.bookloop.exception;
 
-/**
- * Thrown when a student record is missing or fails account rules.
- */
+// student record missing ya account rules galat hone pe
 public class InvalidStudentException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;

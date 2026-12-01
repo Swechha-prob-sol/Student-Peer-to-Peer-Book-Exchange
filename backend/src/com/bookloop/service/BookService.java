@@ -15,9 +15,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Manages book catalog operations: creation, retrieval, search, sorting, updates, and deletion.
- */
+// handles book catalog ops - add, search, sort, update, delete
 public class BookService {
     private final DataStore store;
     private static int nextBookIdNum = 225;
@@ -64,13 +62,7 @@ public class BookService {
         return store.getActiveBooks();
     }
 
-    // ==========================================
-    // Method Overloading: Search Methods
-    // ==========================================
-
-    /**
-     * Search Method 1: Free-text search across title, author, subject, and description.
-     */
+    // free text search across title author subject etc
     public List<Book> searchBooks(String keyword) {
         store.recordSearchKeyword(keyword);
         List<Book> results = new ArrayList<>();
@@ -85,9 +77,7 @@ public class BookService {
         return results;
     }
 
-    /**
-     * Search Method 2: Search by academic subject and semester.
-     */
+    // subject aur semester dono match karke search krta h
     public List<Book> searchBooks(String subject, int semester) {
         List<Book> results = new ArrayList<>();
         for (Book b : store.getAllBooks()) {
@@ -98,9 +88,7 @@ public class BookService {
         return results;
     }
 
-    /**
-     * Search Method 3: Filter by academic semester alone.
-     */
+    // sirf semester wise filter
     public List<Book> searchBooksBySemester(int semester) {
         List<Book> results = new ArrayList<>();
         for (Book b : store.getAllBooks()) {
@@ -111,9 +99,7 @@ public class BookService {
         return results;
     }
 
-    /**
-     * Search Method 4: Filter specifically by author name.
-     */
+    // filter by auther name
     public List<Book> searchBooksByAuthor(String author) {
         List<Book> results = new ArrayList<>();
         if (author == null) return results;
@@ -126,9 +112,7 @@ public class BookService {
         return results;
     }
 
-    /**
-     * Search Method 5: Filter specifically by subject.
-     */
+    // filter by subject name
     public List<Book> searchBooksBySubject(String subject) {
         List<Book> results = new ArrayList<>();
         if (subject == null) return results;
@@ -140,58 +124,40 @@ public class BookService {
         return results;
     }
 
-    // ==========================================
-    // Sorting with Comparable and Comparators
-    // ==========================================
-
-    /**
-     * Sorts books naturally using Comparable<Book> (Title A to Z).
-     */
+    // default sort using Book.compareTo (A-Z)
     public List<Book> sortBooksNaturally(List<Book> list) {
         List<Book> sorted = new ArrayList<>(list);
         Collections.sort(sorted);
         return sorted;
     }
 
-    /**
-     * Sorts books by title alphabetically using BookTitleComparator.
-     */
+    // title wise sort krta h BookTitleComparator se
     public List<Book> sortByTitle(List<Book> list) {
         List<Book> sorted = new ArrayList<>(list);
         sorted.sort(new BookTitleComparator());
         return sorted;
     }
 
-    /**
-     * Sorts books by author alphabetically using BookAuthorComparator.
-     */
+    // sorts by author name alphabetically
     public List<Book> sortByAuthor(List<Book> list) {
         List<Book> sorted = new ArrayList<>(list);
         sorted.sort(new BookAuthorComparator());
         return sorted;
     }
 
-    /**
-     * Sorts books by price from Low to High using BookPriceAscendingComparator.
-     */
+    // sasta se mehenga sort (low to high)
     public List<Book> sortByPriceLowToHigh(List<Book> list) {
         List<Book> sorted = new ArrayList<>(list);
         sorted.sort(new BookPriceAscendingComparator());
         return sorted;
     }
 
-    /**
-     * Sorts books by price from High to Low using BookPriceDescendingComparator.
-     */
+    // high to low price sort
     public List<Book> sortByPriceHighToLow(List<Book> list) {
         List<Book> sorted = new ArrayList<>(list);
         sorted.sort(new BookPriceDescendingComparator());
         return sorted;
     }
-
-    // ==========================================
-    // Update and Delete Operations
-    // ==========================================
 
     public boolean updateBookDetails(String bookId, String newTitle, String newAuthor,
                                      double newPrice, Condition newCondition,
@@ -212,7 +178,7 @@ public class BookService {
     public boolean deleteBook(String bookId, String studentId) {
         Book book = store.getBook(bookId);
         if (book == null) return false;
-        // Verify ownership (security check)
+        // check krlo apni hi book delete kr rha h na
         if (!book.getSellerId().equalsIgnoreCase(studentId)) {
             throw new SecurityException("Unauthorized: You can only delete books that you listed.");
         }

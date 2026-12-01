@@ -6,9 +6,7 @@ import com.bookloop.util.ValidationUtil;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * Manages book purchase/exchange requests and their 5-stage progress lifecycle.
- */
+// buy aur exchange requests ke 5 steps manage krta h
 public class ExchangeService {
     private final DataStore store;
     private static int nextRequestIdNum = 307;
@@ -17,9 +15,7 @@ public class ExchangeService {
         this.store = store;
     }
 
-    /**
-     * Sends an exchange or purchase request from a student to a book seller.
-     */
+    // student jab seller ko buy/exchange req bhejta h
     public ExchangeRequest createRequest(String bookId, Student requester, String requestType,
                                          String offeredBookId, String notes) {
         if (requester == null) {
@@ -33,7 +29,7 @@ public class ExchangeService {
             throw new IllegalStateException("Book is currently unavailable for requests: " + book.getStatus());
         }
 
-        // Validate request parameters and ensure no self-trading
+        // khud ki book pe req nhi dal skte + basic checks
         ValidationUtil.validateExchangeRequest(bookId, book.getSellerId(), requester.getId(), requestType, offeredBookId);
 
         String offeredTitle = "";
@@ -65,9 +61,7 @@ public class ExchangeService {
         return request;
     }
 
-    /**
-     * Accepts a received request.
-     */
+    // seller req accept kre toh status update krna h
     public boolean acceptRequest(String requestId, String sellerId) {
         ExchangeRequest request = store.getRequest(requestId);
         if (request == null) return false;
@@ -81,7 +75,7 @@ public class ExchangeService {
         request.processStatusUpdate(RequestStatus.ACCEPTED);
         request.setTrackingStep(ExchangeRequest.STEP_ACCEPTED);
 
-        // Mark book as Pending/Under Exchange
+        // book abhi pending mark krdo taaki koi aur na le le
         Book book = store.getBook(request.getBookId());
         if (book != null) {
             book.setStatus("Pending");
@@ -91,9 +85,7 @@ public class ExchangeService {
         return true;
     }
 
-    /**
-     * Rejects a received request.
-     */
+    // seller req reject krne pe
     public boolean rejectRequest(String requestId, String sellerId) {
         ExchangeRequest request = store.getRequest(requestId);
         if (request == null) return false;
@@ -109,9 +101,7 @@ public class ExchangeService {
         return true;
     }
 
-    /**
-     * Cancels an outgoing request.
-     */
+    // jo req bheja tha wo cancel kr skta h
     public boolean cancelRequest(String requestId, String requesterId) {
         ExchangeRequest request = store.getRequest(requestId);
         if (request == null) return false;
@@ -127,16 +117,14 @@ public class ExchangeService {
         return true;
     }
 
-    /**
-     * Advances the tracking stage (1 to 5).
-     */
+    // tracking step ko aage badhata h (1 to 5)
     public boolean advanceStage(String requestId) {
         ExchangeRequest request = store.getRequest(requestId);
         if (request == null) return false;
 
         boolean advanced = request.advanceTrackingStep();
         if (advanced && request.getTrackingStep() == ExchangeRequest.STEP_COMPLETED) {
-            // Update book status and student stats
+            // complete hone pe book aur seller stats update krdo
             Book book = store.getBook(request.getBookId());
             if (book != null) {
                 book.setStatus("Exchange".equalsIgnoreCase(request.getRequestType()) ? "Exchanged" : "Sold");

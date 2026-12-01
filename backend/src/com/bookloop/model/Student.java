@@ -1,8 +1,6 @@
 package com.bookloop.model;
 
-/**
- * Represents a college student who can buy, sell, or exchange books.
- */
+// student user class jo buy sell exchange kr skta h
 public class Student extends User {
     private String college;
     private String department;
@@ -41,7 +39,7 @@ public class Student extends User {
         this.booksExchanged = Math.max(0, booksExchanged);
     }
 
-    // Getters and Setters
+    // getters & setters
 
     public String getCollege() {
         return college;
@@ -67,7 +65,7 @@ public class Student extends User {
         if (semester >= 1 && semester <= 8) {
             this.semester = semester;
         } else {
-            this.semester = 1; // Default fallback
+            this.semester = 1; // glt sem diya toh 1 set krdo
         }
     }
 
@@ -111,9 +109,7 @@ public class Student extends User {
         this.booksExchanged++;
     }
 
-    /**
-     * Updates the seller's running average rating when a new review arrives.
-     */
+    // naya review aane pe avg rating recalculate krta h
     public synchronized void addRating(double newScore) {
         double clampedScore = Math.max(1.0, Math.min(5.0, newScore));
         double totalScore = (this.rating * this.reviewCount) + clampedScore;

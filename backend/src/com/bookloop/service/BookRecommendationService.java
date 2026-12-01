@@ -8,15 +8,12 @@ import com.bookloop.model.Student;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * Generates personalized book recommendations by scoring semester match,
- * department subjects, seller rating, condition, and budget.
- */
+// recommends books based on sem, dept subjects, seller rating and budget
 public class BookRecommendationService {
 
     private final DataStore store;
 
-    // HashMap: maps academic department keywords to typical curriculum subjects
+    // dept wise common subjects map
     private final Map<String, List<String>> departmentSubjectMap = new HashMap<>();
 
     public BookRecommendationService(DataStore store) {
@@ -24,9 +21,7 @@ public class BookRecommendationService {
         initializeDepartmentSubjectMap();
     }
 
-    /**
-     * Populates department to subject affinities using ArrayList and HashMap.
-     */
+    // hardcoded list of subjects for each branch
     private void initializeDepartmentSubjectMap() {
         departmentSubjectMap.put("computer science", Arrays.asList(
                 "Algorithms", "Data Structures", "Operating Systems", "Database Systems",
@@ -60,9 +55,7 @@ public class BookRecommendationService {
         ));
     }
 
-    /**
-     * Ranks available non-self books by semester, department subjects, seller rating, condition, and price.
-     */
+    // ranks available books (skipping student's own listings) by score
     public List<Book> recommendForStudent(Student student, int limit) {
         if (student == null) {
             return getPopularAvailableBooks(limit);
@@ -132,15 +125,7 @@ public class BookRecommendationService {
         return score;
     }
 
-    // ==========================================
-    // Core Recommendation Method 2: By Semester
-    // ==========================================
-
-    /**
-     * Recommends available books matching a specific semester.
-     * Avoids recommending books uploaded by the current student.
-     * Demonstrates: Stream filter, sorted with Comparator chaining, distinct.
-     */
+    // filter books for a given semester (apni books skip krke)
     public List<Book> recommendBySemester(int semester, String excludeStudentId) {
         return store.getActiveBooks().stream()
                 .filter(Book::isAvailable)
@@ -152,21 +137,13 @@ public class BookRecommendationService {
                 .collect(Collectors.toCollection(ArrayList::new));
     }
 
-    // ==========================================
-    // Core Recommendation Method 3: By Subjects
-    // ==========================================
-
-    /**
-     * Recommends books based on a list of subjects the student is interested in.
-     * Avoids self-recommendation and unavailable books.
-     * Demonstrates: Lambda expressions, anyMatch, distinct, sorted.
-     */
+    // match books against list of subjects user wants
     public List<Book> recommendBySubjects(List<String> subjects, String excludeStudentId) {
         if (subjects == null || subjects.isEmpty()) {
             return Collections.emptyList();
         }
 
-        // Clean & lowercase subject queries
+        // trim and lowercase krlo
         List<String> queryList = subjects.stream()
                 .filter(Objects::nonNull)
                 .map(String::trim)
@@ -186,15 +163,7 @@ public class BookRecommendationService {
                 .collect(Collectors.toCollection(ArrayList::new));
     }
 
-    // ==========================================
-    // Core Recommendation Method 4: By Price Range
-    // ==========================================
-
-    /**
-     * Recommends books strictly within a student-selected budget/price range.
-     * Avoids self-recommendation and unavailable books.
-     * Demonstrates: filter with compound predicates, sorted by price ascending.
-     */
+    // books within min-max budget range
     public List<Book> recommendByPriceRange(double minPrice, double maxPrice, String excludeStudentId) {
         return store.getActiveBooks().stream()
                 .filter(Book::isAvailable)
@@ -206,14 +175,7 @@ public class BookRecommendationService {
                 .collect(Collectors.toCollection(ArrayList::new));
     }
 
-    // ==========================================
-    // Core Recommendation Method 5: Multi-Factor Personalized
-    // ==========================================
-
-    /**
-     * Advanced personalized search combining semester, budget cap, and optional subject preferences.
-     * Demonstrates: Streams, lambdas, map, filter, sorted.
-     */
+    // combined personalized filter (sem + max price + subjects)
     public List<Book> recommendPersonalized(Student student, Double maxPrice,
                                             List<String> preferredSubjects, int limit) {
         String studentId = (student != null) ? student.getId() : null;
@@ -237,14 +199,7 @@ public class BookRecommendationService {
                 .collect(Collectors.toCollection(ArrayList::new));
     }
 
-    // ==========================================
-    // Distinct Category & Subject Discovery
-    // ==========================================
-
-    /**
-     * Returns distinct academic subjects available for a student to explore.
-     * Demonstrates: map(), distinct(), sorted().
-     */
+    // unique subjects currently available in store
     public List<String> getAvailableDistinctSubjects() {
         return store.getActiveBooks().stream()
                 .map(Book::getSubject)
@@ -253,9 +208,7 @@ public class BookRecommendationService {
                 .collect(Collectors.toCollection(ArrayList::new));
     }
 
-    /**
-     * Returns top fallback popular available books (highest rated sellers).
-     */
+    // fallback if no student logged in (highest rated first)
     public List<Book> getPopularAvailableBooks(int limit) {
         return store.getActiveBooks().stream()
                 .filter(Book::isAvailable)
@@ -266,9 +219,7 @@ public class BookRecommendationService {
                 .collect(Collectors.toCollection(ArrayList::new));
     }
 
-    /**
-     * Generates a descriptive human-readable reason why a book is recommended.
-     */
+    // builds short reason string why this book is reccomended
     public String getRecommendationReason(Book book, Student student) {
         if (student == null) {
             return String.format("High seller rating (%.1f★) | Popular on campus", book.getSellerRating());
@@ -292,10 +243,6 @@ public class BookRecommendationService {
         return reason.toString();
     }
 
-    // ==========================================
-    // Helper Methods
-    // ==========================================
-
     private List<String> getCoreSubjectsForDepartment(String department) {
         if (department == null) return Collections.emptyList();
         String deptLower = department.toLowerCase();
@@ -305,7 +252,7 @@ public class BookRecommendationService {
                 return entry.getValue();
             }
         }
-        // Fallback default subjects
+        // default subjects if branch not matched
         return Arrays.asList("Algorithms", "Mathematics", "Programming", "Computer", "Engineering");
     }
 }

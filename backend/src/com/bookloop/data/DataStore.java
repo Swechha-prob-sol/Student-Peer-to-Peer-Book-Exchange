@@ -9,9 +9,7 @@ import com.bookloop.persistence.FileStorageManager;
 import java.io.IOException;
 import java.util.*;
 
-/**
- * Singleton in-memory store holding students, books, requests, ratings, and activity logs.
- */
+// singleton store jisme sara memory data rehta h (students, books, reqs, ratings)
 public class DataStore {
 
     private static DataStore instance;
@@ -38,14 +36,7 @@ public class DataStore {
         return instance;
     }
 
-    // ==========================================
-    // File Persistence: Load & Save
-    // ==========================================
-
-    /**
-     * Loads all data from CSV files into memory.
-     * Returns true if data was loaded from files, false if no saved data exists.
-     */
+    // loads everything from csv files into memory, returns false agar files nhi mili
     public boolean loadFromFiles() throws IOException {
         if (!FileStorageManager.savedDataExists()) {
             return false;
@@ -53,14 +44,14 @@ public class DataStore {
 
         clearAll();
 
-        // 1. Load Students
+        // students load krlo
         List<Student> loadedStudents = FileStorageManager.loadStudents();
         for (Student s : loadedStudents) {
             studentsMap.put(s.getId(), s);
             registeredEmails.add(s.getEmail().toLowerCase().trim());
         }
 
-        // 2. Load Books
+        // books load krlo
         List<Book> loadedBooks = FileStorageManager.loadBooks();
         for (Book b : loadedBooks) {
             booksMap.put(b.getId(), b);
@@ -68,13 +59,13 @@ public class DataStore {
             uniqueAuthors.add(b.getAuthor());
         }
 
-        // 3. Load Requests
+        // requests load
         List<ExchangeRequest> loadedRequests = FileStorageManager.loadRequests();
         for (ExchangeRequest r : loadedRequests) {
             requestsMap.put(r.getId(), r);
         }
 
-        // 4. Load Ratings
+        // ratings load
         List<Rating> loadedRatings = FileStorageManager.loadRatings();
         ratingsList.addAll(loadedRatings);
 
@@ -98,15 +89,11 @@ public class DataStore {
         }
     }
 
-    // ==========================================
-    // Student Operations
-    // ==========================================
-
     public boolean addStudent(Student student) {
         if (student == null || student.getId() == null) return false;
         String emailLower = student.getEmail().toLowerCase().trim();
         if (registeredEmails.contains(emailLower)) {
-            return false; // Prevent duplicate email registration using HashSet
+            return false; // duplicate email allowed nhi h
         }
         studentsMap.put(student.getId(), student);
         registeredEmails.add(emailLower);
@@ -136,10 +123,6 @@ public class DataStore {
     public boolean isEmailRegistered(String email) {
         return email != null && registeredEmails.contains(email.toLowerCase().trim());
     }
-
-    // ==========================================
-    // Book Operations
-    // ==========================================
 
     public boolean addBook(Book book) {
         if (book == null || book.getId() == null) return false;
@@ -197,10 +180,6 @@ public class DataStore {
         return Collections.unmodifiableSet(uniqueAuthors);
     }
 
-    // ==========================================
-    // Request Operations
-    // ==========================================
-
     public boolean addRequest(ExchangeRequest request) {
         if (request == null || request.getId() == null) return false;
         requestsMap.put(request.getId(), request);
@@ -224,7 +203,7 @@ public class DataStore {
                 res.add(req);
             }
         }
-        Collections.sort(res); // Sorted by natural Comparable (date desc)
+        Collections.sort(res); // date desc sort
         return res;
     }
 
@@ -238,10 +217,6 @@ public class DataStore {
         Collections.sort(res);
         return res;
     }
-
-    // ==========================================
-    // Rating Operations
-    // ==========================================
 
     public void addRating(Rating rating) {
         if (rating == null) return;
@@ -267,10 +242,6 @@ public class DataStore {
         return Collections.unmodifiableList(ratingsList);
     }
 
-    // ==========================================
-    // Search History & Activity Log
-    // ==========================================
-
     public void recordSearchKeyword(String keyword) {
         if (keyword != null && !keyword.trim().isEmpty()) {
             recentSearches.add(keyword.trim());
@@ -295,10 +266,7 @@ public class DataStore {
         return Collections.unmodifiableList(activityLog);
     }
 
-    // ==========================================
-    // Reset DataStore to clean state
-    // ==========================================
-
+    // resets everything in memory
     public void clearAll() {
         studentsMap.clear();
         booksMap.clear();

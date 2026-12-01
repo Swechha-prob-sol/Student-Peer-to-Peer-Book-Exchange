@@ -3,9 +3,7 @@ package com.bookloop.model;
 import com.bookloop.interfaces.Displayable;
 import java.util.Objects;
 
-/**
- * Base class for registered users on the platform.
- */
+// parent class for users registered on platform
 public abstract class User implements Displayable {
     private static int userCounter = 100;
 
@@ -79,7 +77,7 @@ public abstract class User implements Displayable {
         this.joinedDate = joinedDate;
     }
 
-    // Static helper method
+    // basic email format chcek krne ka helper
     public static boolean isValidCollegeEmail(String email) {
         return email != null && email.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,6}$");
     }

@@ -1,8 +1,6 @@
 package com.bookloop.model;
 
-/**
- * Enum representing the current status of an exchange or purchase request.
- */
+// request ka current status track krne ke liye
 public enum RequestStatus {
     PENDING("Pending"),
     ACCEPTED("Accepted"),

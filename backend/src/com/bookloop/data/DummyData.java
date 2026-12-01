@@ -3,10 +3,7 @@ package com.bookloop.data;
 import com.bookloop.model.*;
 import com.bookloop.persistence.FileStorageManager;
 
-/**
- * Loads initial student, book, request, and rating records when no saved CSV files exist,
- * and supports resetting the store back to baseline data.
- */
+// sample initial data dalne ke liye jab csv files nhi ho, aur reset ke liye bhi
 public class DummyData {
 
     private static boolean isInitialized = false;
@@ -49,7 +46,7 @@ public class DummyData {
     }
 
     private static void populateStudents(DataStore store) {
-        // 9 Realistic Indian College Students
+        // 9 dummy students data
         store.addStudent(new Student(
                 "STU101", "Aarav Sharma", "aarav.sharma@dtu.ac.in", "+91 98765 43210",
                 "2025-08-15", "Delhi Technological University (DTU)",
@@ -106,7 +103,7 @@ public class DummyData {
     }
 
     private static void populateBooks(DataStore store) {
-        // 24 Realistic Academic Engineering & Science Textbooks
+        // sample textbooks list
         store.addBook(new Book(
                 "BK201", "Introduction to Algorithms (CLRS)", "Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest",
                 "978-0262033848", "Data Structures and Algorithms", "Computer Science", 3, "3rd Edition (MIT Press)",
@@ -312,7 +309,7 @@ public class DummyData {
     }
 
     private static void populateRequests(DataStore store) {
-        // Diverse requests with different statuses and tracking stages
+        // sample exchange/buy requests
         store.addRequest(new ExchangeRequest(
                 "REQ301", "BK205", "Artificial Intelligence: A Modern Approach", 750.0,
                 "STU101", "Aarav Sharma", "STU104", "Ananya Iyer", "Exchange",
@@ -363,7 +360,7 @@ public class DummyData {
     }
 
     private static void populateRatings(DataStore store) {
-        // Realistic peer reviews
+        // sample reviews
         store.addRating(new Rating(
                 "REV401", "STU101", "STU105", "Vikram Malhotra", 5.0,
                 "Smooth exchange! Aarav met near DTU library on time. Book was in top condition.", "2026-11-09"

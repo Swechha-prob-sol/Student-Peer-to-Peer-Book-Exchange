@@ -5,10 +5,7 @@ import com.bookloop.persistence.FileStorageManager;
 
 import java.io.IOException;
 
-/**
- * Background daemon thread that periodically saves in-memory data to CSV files.
- * Uses low priority and synchronizes on the DataStore to avoid interfering with user actions.
- */
+// background thread jo har thodi der me csv me data save krta rehta h
 public class AutoSaveManager extends Thread {
 
     private final DataStore dataStore;

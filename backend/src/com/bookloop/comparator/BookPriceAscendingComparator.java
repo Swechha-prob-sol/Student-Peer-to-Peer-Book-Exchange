@@ -3,9 +3,7 @@ package com.bookloop.comparator;
 import com.bookloop.model.Book;
 import java.util.Comparator;
 
-/**
- * Comparator to sort Books by Price in ascending order (Low to High).
- */
+// price kam se jyada (low to high) sort karne ke liye
 public class BookPriceAscendingComparator implements Comparator<Book> {
     @Override
     public int compare(Book b1, Book b2) {

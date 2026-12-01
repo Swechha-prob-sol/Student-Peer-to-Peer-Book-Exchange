@@ -1,16 +1,14 @@
 package com.bookloop.model;
 
-/**
- * Represents a book exchange or purchase request along with its 5-stage tracking progress.
- */
+// exchange or buy request + uska 5 step tracking status
 public class ExchangeRequest extends Request implements Comparable<ExchangeRequest> {
     private String bookId;
     private String bookTitle;
     private double bookPrice;
-    private String requestType; // "Exchange" or "Purchase"
+    private String requestType; // Exchange ya Purchase
     private String offeredBookId;
     private String offeredBookTitle;
-    private int trackingStep; // 1 to 5
+    private int trackingStep; // step 1 se 5 tak
 
     public static final int STEP_REQUEST_SENT = 1;
     public static final int STEP_ACCEPTED = 2;
@@ -116,11 +114,7 @@ public class ExchangeRequest extends Request implements Comparable<ExchangeReque
         }
     }
 
-    /**
-     * Advances to the next tracking step if eligible.
-     *
-     * @return true if successfully advanced
-     */
+    // moves request to next step agar cancelled/rejected na ho
     public boolean advanceTrackingStep() {
         if (getStatus() == RequestStatus.REJECTED || getStatus() == RequestStatus.CANCELLED) {
             return false;
@@ -147,7 +141,7 @@ public class ExchangeRequest extends Request implements Comparable<ExchangeReque
         return true;
     }
 
-    // Natural ordering for requests (by request date descending / ID)
+    // latest request pehle aani chahiye (date desc, then id)
     @Override
     public int compareTo(ExchangeRequest other) {
         if (other == null) return 1;

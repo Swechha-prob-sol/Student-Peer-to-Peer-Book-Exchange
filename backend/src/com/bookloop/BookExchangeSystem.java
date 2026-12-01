@@ -14,9 +14,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.*;
 
-/**
- * Main console application for BookLoop (Student Peer-to-Peer Book Exchange).
- */
+// main console menu app for BookLoop book exchange
 public class BookExchangeSystem {
 
     private final DataStore dataStore;
@@ -31,7 +29,7 @@ public class BookExchangeSystem {
     private final Scanner scanner;
     private AutoSaveManager autoSaveManager;
 
-    // Currently logged-in active student context
+    // abhi jo student logged in h
     private Student currentStudent;
 
     public BookExchangeSystem() {
@@ -46,13 +44,13 @@ public class BookExchangeSystem {
         this.csvExportService = new CsvExportService();
         this.scanner = new Scanner(System.in);
 
-        // Initialize data: loads from files if available, otherwise baseline dummy data
+        // saved files se data load krta h, wrna dummy data dal dega
         DummyData.initialize(dataStore);
 
-        // Default active user (Aarav Sharma - DTU) matching the frontend default
+        // default student Aarav set rakha h testing ke liye
         this.currentStudent = studentService.getStudentById("STU101");
 
-        // Start auto-save daemon thread (saves every 60 seconds)
+        // har 60 sec me auto save chalega background me
         this.autoSaveManager = new AutoSaveManager(dataStore, 60000);
         autoSaveManager.start();
     }
@@ -155,10 +153,6 @@ public class BookExchangeSystem {
         }
     }
 
-    // ==========================================
-    // UI Menu Displays
-    // ==========================================
-
     private void printBanner() {
         System.out.println("================================================================================");
         System.out.println("   ____   ____   ____  _  ___     ____   ____  _____ ");
@@ -202,10 +196,6 @@ public class BookExchangeSystem {
         System.out.println("--------------------------------------------------------------------------------");
     }
 
-    // ==========================================
-    // Feature 1: Browse Catalog
-    // ==========================================
-
     private void handleViewAllBooks() {
         System.out.println("\n=== AVAILABLE TEXTBOOKS IN CATALOG ===");
         List<Book> books = bookService.getAvailableBooks();
@@ -229,10 +219,6 @@ public class BookExchangeSystem {
         }
         System.out.printf("%nTotal active listings: %d books%n", books.size());
     }
-
-    // ==========================================
-    // Feature 2: Search Books
-    // ==========================================
 
     private void handleSearchBooks() {
         System.out.println("\n=== SEARCH TEXTBOOKS (OVERLOADED SEARCH) ===");
@@ -278,10 +264,6 @@ public class BookExchangeSystem {
         displayBookListBrief("Search Results", results);
     }
 
-    // ==========================================
-    // Feature 3: Sort Books
-    // ==========================================
-
     private void handleSortBooks() {
         System.out.println("\n=== SORT BOOKS (COMPARABLE & COMPARATOR) ===");
         System.out.println(" 1. Natural Sort via Comparable<Book> (Title A to Z)");
@@ -315,10 +297,6 @@ public class BookExchangeSystem {
         }
     }
 
-    // ==========================================
-    // Feature 4: View Book & Seller Details
-    // ==========================================
-
     private void handleViewBookAndSeller() throws BookNotFoundException {
         System.out.println("\n=== VIEW BOOK & SELLER DETAILS ===");
         System.out.print("Enter Book ID (e.g. BK201, BK205): ");
@@ -347,10 +325,6 @@ public class BookExchangeSystem {
             }
         }
     }
-
-    // ==========================================
-    // Feature 5: Smart Book Recommendations
-    // ==========================================
 
     private void handleBookRecommendations() {
         System.out.println("\n=== SMART BOOK RECOMMENDATIONS (STREAM API) ===");
@@ -429,10 +403,6 @@ public class BookExchangeSystem {
         System.out.println("------------------------------------------------------------------------------------------------------------------");
     }
 
-    // ==========================================
-    // Feature 6: Add Book Listing
-    // ==========================================
-
     private void handleAddBookListing() throws ValidationException {
         System.out.println("\n=== LIST A BOOK FOR SALE OR EXCHANGE ===");
         if (currentStudent == null) {
@@ -497,10 +467,6 @@ public class BookExchangeSystem {
         added.displayDetails();
     }
 
-    // ==========================================
-    // Feature 7: Manage Personal Listings
-    // ==========================================
-
     private void handleUpdateDeleteMyBook() {
         System.out.println("\n=== MANAGE PERSONAL BOOK LISTINGS ===");
         if (currentStudent == null) return;
@@ -557,10 +523,6 @@ public class BookExchangeSystem {
         }
     }
 
-    // ==========================================
-    // Feature 8: Send Exchange Request
-    // ==========================================
-
     private void handleSendExchangeRequest() throws BookNotFoundException, InvalidExchangeRequestException {
         System.out.println("\n=== SEND EXCHANGE OR PURCHASE REQUEST ===");
         if (currentStudent == null) return;
@@ -613,10 +575,6 @@ public class BookExchangeSystem {
         req.displayDetails();
     }
 
-    // ==========================================
-    // Feature 9: Manage Received Requests
-    // ==========================================
-
     private void handleManageReceivedRequests() {
         System.out.println("\n=== MANAGE RECEIVED REQUESTS (SELLER VIEW) ===");
         if (currentStudent == null) return;
@@ -668,10 +626,6 @@ public class BookExchangeSystem {
                 break;
         }
     }
-
-    // ==========================================
-    // Feature 10: Track Sent Requests
-    // ==========================================
 
     private void handleTrackSentRequests() {
         System.out.println("\n=== TRACK SENT REQUESTS & TRANSACTION HISTORY ===");
@@ -727,10 +681,6 @@ public class BookExchangeSystem {
         System.out.println("----------------------------------------");
     }
 
-    // ==========================================
-    // Feature 11: Rate a Seller
-    // ==========================================
-
     private void handleRateSeller() throws ValidationException {
         System.out.println("\n=== RATE A SELLER (PEER REVIEWS) ===");
         if (currentStudent == null) return;
@@ -759,10 +709,6 @@ public class BookExchangeSystem {
         System.out.printf("Updated Seller Rep: %.1f ★ (%d total reviews)%n",
                 seller.getRating(), seller.getReviewCount());
     }
-
-    // ==========================================
-    // Feature 12: Register Student
-    // ==========================================
 
     private void handleRegisterStudent() throws InvalidStudentException {
         System.out.println("\n=== REGISTER A NEW STUDENT ===");
@@ -801,10 +747,6 @@ public class BookExchangeSystem {
         }
     }
 
-    // ==========================================
-    // Feature 13: Switch Student
-    // ==========================================
-
     private void handleSwitchStudent() {
         System.out.println("\n=== SWITCH ACTIVE STUDENT CONTEXT ===");
         List<Student> students = studentService.getAllStudents();
@@ -820,10 +762,6 @@ public class BookExchangeSystem {
         this.currentStudent = students.get(choice - 1);
         System.out.println("\n[SUCCESS] You are now acting as: " + currentStudent.getName() + " (" + currentStudent.getId() + ")");
     }
-
-    // ==========================================
-    // Feature 14: Platform Analytics
-    // ==========================================
 
     private void handleProjectAnalytics() {
         System.out.println("\n=== PLATFORM ANALYTICS & EXECUTIVE REPORTS ===");
@@ -892,10 +830,6 @@ public class BookExchangeSystem {
         }
     }
 
-    // ==========================================
-    // Feature 15: CSV Reports Export
-    // ==========================================
-
     private void handleCsvExports() {
         System.out.println("\n=== EXPORT SYSTEM REPORTS TO CSV (FILE I/O) ===");
         System.out.println("NOTE: All exported files are written to the 'exports/' directory.");
@@ -953,10 +887,6 @@ public class BookExchangeSystem {
         }
     }
 
-    // ==========================================
-    // Feature 16: Activity Log & Reset Data
-    // ==========================================
-
     private void handleSystemInfoAndReset() {
         System.out.println("\n=== SYSTEM ACTIVITY LOG & RESET DATA ===");
         System.out.println(" 1. View Recent Activity Audit Log");
@@ -1000,10 +930,6 @@ public class BookExchangeSystem {
         }
     }
 
-    // ==========================================
-    // Feature 17: Save Data to Files
-    // ==========================================
-
     private void handleSaveData() {
         System.out.println("\n--- Saving All Data to Files ---");
         try {
@@ -1019,10 +945,6 @@ public class BookExchangeSystem {
             System.out.println("[WARNING] Data save was incomplete. Check error above.");
         }
     }
-
-    // ==========================================
-    // Helper Display & Input Methods
-    // ==========================================
 
     private void displayBookListBrief(String title, List<Book> books) {
         System.out.println("\n--- " + title + " (" + books.size() + " books) ---");

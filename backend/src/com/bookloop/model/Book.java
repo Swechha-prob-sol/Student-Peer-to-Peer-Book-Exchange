@@ -2,9 +2,7 @@ package com.bookloop.model;
 
 import java.util.Objects;
 
-/**
- * Represents a textbook listing in the BookLoop catalog.
- */
+// main model class for textbook listing
 public class Book extends Item implements Comparable<Book> {
     private String author;
     private String isbn;
@@ -19,7 +17,7 @@ public class Book extends Item implements Comparable<Book> {
     private String sellerName;
     private String sellerCollege;
     private double sellerRating;
-    private String status; // "Active", "Pending", "Sold", "Exchanged"
+    private String status; // Active / Pending / Sold / Exchanged
     private String dateListed;
 
     public Book() {
@@ -76,7 +74,7 @@ public class Book extends Item implements Comparable<Book> {
         return "Academic Textbook";
     }
 
-    // Getters and Setters with Encapsulation
+    // getters aur setters
 
     public String getAuthor() {
         return author;
@@ -206,17 +204,17 @@ public class Book extends Item implements Comparable<Book> {
         return "Active".equalsIgnoreCase(status);
     }
 
-    // Method Overloading Example 1: Check affordability against maximum budget
+    // check krta h ki budget ke andar h ya nhi
     public boolean isAffordable(double maxBudget) {
         return this.price <= maxBudget;
     }
 
-    // Method Overloading Example 2: Check affordability within price range
+    // range check for price (min to max)
     public boolean isAffordable(double minPrice, double maxPrice) {
         return this.price >= minPrice && this.price <= maxPrice;
     }
 
-    // Searchable implementation with Method Overriding
+    // search methods override from Searchable
 
     @Override
     public boolean matchesKeyword(String keyword) {
@@ -240,7 +238,7 @@ public class Book extends Item implements Comparable<Book> {
         return this.semester == semester;
     }
 
-    // Comparable<Book> implementation for Natural Sorting (Alphabetical by title)
+    // default sorting title ke accoding
     @Override
     public int compareTo(Book other) {
         if (other == null) return 1;
@@ -248,7 +246,7 @@ public class Book extends Item implements Comparable<Book> {
         if (titleCompare != 0) {
             return titleCompare;
         }
-        // Secondary tie-breaker by ID
+        // title same hua toh id se compare krlo
         return this.getId().compareTo(other.getId());
     }
 

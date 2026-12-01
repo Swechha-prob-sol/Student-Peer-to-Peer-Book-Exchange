@@ -1,8 +1,6 @@
 package com.bookloop.exception;
 
-/**
- * Thrown when reading from or writing to local storage files fails.
- */
+// file read/write fail hone pe ye custom exception use hota h
 public class DataPersistenceException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;

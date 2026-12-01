@@ -6,9 +6,7 @@ import com.bookloop.model.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * Computes platform KPIs, subject rankings, semester distributions, and seller leaderboards.
- */
+// stats, counts aur executive report banata h
 public class ProjectReportService {
 
     private final DataStore store;
@@ -82,24 +80,13 @@ public class ProjectReportService {
                 .sum();
     }
 
-    // ==========================================
-    // Subject Popularity Analytics (HashMap & TreeMap)
-    // ==========================================
-
-    /**
-     * Aggregates book counts by academic subject, sorted by popularity (highest count first).
-     * Demonstrates:
-     * - HashMap creation
-     * - Stream groupingBy + counting()
-     * - Sorting Map.Entry with lambda
-     * - LinkedHashMap to preserve descending popularity order
-     */
+    // subject wise book count nikal ke popularity order me sort krta h
     public Map<String, Long> getSubjectPopularityMap() {
-        // Step 1: Group books by subject using HashMap & Streams
+        // pehle freq count map bana lo
         Map<String, Long> frequencyMap = store.getAllBooks().stream()
                 .collect(Collectors.groupingBy(Book::getSubject, HashMap::new, Collectors.counting()));
 
-        // Step 2: Sort by count descending, then by name alphabetically
+        // count desc, tie pe name A-Z
         return frequencyMap.entrySet().stream()
                 .sorted(Map.Entry.<String, Long>comparingByValue().reversed()
                         .thenComparing(Map.Entry.comparingByKey()))
@@ -111,10 +98,7 @@ public class ProjectReportService {
                 ));
     }
 
-    /**
-     * Returns subjects organized in natural alphabetical order using TreeMap.
-     * Demonstrates: TreeMap implementation for sorted key iteration.
-     */
+    // alphabetical order me subject counts using TreeMap
     public TreeMap<String, Long> getSubjectsSortedAlphabetically() {
         TreeMap<String, Long> treeMap = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (Book b : store.getAllBooks()) {
@@ -123,21 +107,9 @@ public class ProjectReportService {
         return treeMap;
     }
 
-    // ==========================================
-    // Semester Distribution (Native Primitive Array)
-    // ==========================================
-
-    /**
-     * Generates textbook counts per semester (Semesters 1 through 8).
-     * Demonstrates:
-     * - 1D primitive int array
-     * - Traditional for-each loop traversal
-     * - Array boundary indexing
-     *
-     * @return int array where index [1..8] represents Semester 1..8 counts. Index 0 is unused (0).
-     */
+    // har sem me kitni books h (index 1..8 use hota h, 0 khali chhoda h)
     public int[] getSemesterDistribution() {
-        int[] semesterCounts = new int[9]; // index 0 unused, 1..8 for semesters
+        int[] semesterCounts = new int[9]; // 0 unused
 
         for (Book book : store.getAllBooks()) {
             int sem = book.getSemester();
@@ -148,13 +120,7 @@ public class ProjectReportService {
         return semesterCounts;
     }
 
-    // ==========================================
-    // Most Active Sellers Leaderboard
-    // ==========================================
-
-    /**
-     * Model representing a seller's engagement and transaction activity.
-     */
+    // holder class for seller leaderboard stats
     public static class SellerActivity {
         private final Student student;
         private final int booksListed;
@@ -170,7 +136,7 @@ public class ProjectReportService {
             this.booksSold = booksSold;
             this.booksExchanged = booksExchanged;
             this.rating = rating;
-            // Activity score: listed * 2 + sold * 5 + exchanged * 4 + (rating * 3)
+            // apna custom score formula
             this.totalActivityScore = (int) (booksListed * 2 + booksSold * 5 + booksExchanged * 4 + (rating * 3));
         }
 
@@ -182,21 +148,14 @@ public class ProjectReportService {
         public int getTotalActivityScore() { return totalActivityScore; }
     }
 
-    /**
-     * Computes and returns the top active student sellers.
-     * Demonstrates:
-     * - HashMap for counting listed books per seller
-     * - Traditional for loops and iterative counting
-     * - Stream sorting by composite activity score descending
-     */
+    // top active sellers return krta h score ke basis pe
     public List<SellerActivity> getMostActiveSellers(int limit) {
-        // Step 1: Count listed books per seller using HashMap
+        // kitni books list ki h har seller ne
         Map<String, Integer> sellerBookCounts = new HashMap<>();
         for (Book b : store.getAllBooks()) {
             sellerBookCounts.put(b.getSellerId(), sellerBookCounts.getOrDefault(b.getSellerId(), 0) + 1);
         }
 
-        // Step 2: Build SellerActivity records
         List<SellerActivity> activities = new ArrayList<>();
         for (Student s : store.getAllStudents()) {
             int listed = sellerBookCounts.getOrDefault(s.getId(), 0);
@@ -205,7 +164,7 @@ public class ProjectReportService {
             ));
         }
 
-        // Step 3: Sort by activity score descending, then rating descending using Stream
+        // highest score first
         return activities.stream()
                 .sorted(Comparator.comparingInt(SellerActivity::getTotalActivityScore)
                         .thenComparingDouble(SellerActivity::getRating)
@@ -214,10 +173,7 @@ public class ProjectReportService {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Aggregates student counts by college/university.
-     * Demonstrates: HashMap aggregation.
-     */
+    // har college se kitne students h
     public Map<String, Integer> getCollegeParticipationMap() {
         Map<String, Integer> collegeMap = new HashMap<>();
         for (Student s : store.getAllStudents()) {
@@ -226,18 +182,7 @@ public class ProjectReportService {
         return collegeMap;
     }
 
-    // ==========================================
-    // Formatted Text & Dashboard Generation
-    // ==========================================
-
-    /**
-     * Generates a comprehensive, human-readable terminal dashboard report.
-     * Demonstrates:
-     * - Extensive StringBuilder usage (append, appendLine)
-     * - String.format() with table column alignments
-     * - Array iteration
-     * - Map iteration
-     */
+    // poora terminal report string banata h
     public String generateComprehensiveReport() {
         StringBuilder sb = new StringBuilder();
 
@@ -246,7 +191,7 @@ public class ProjectReportService {
         sb.append("                Generated: ").append(java.time.LocalDateTime.now()).append("\n");
         sb.append("================================================================================\n\n");
 
-        // Section 1: Core Platform Overview
+        // basic overview counts
         sb.append("1. CORE PLATFORM METRICS\n");
         sb.append("--------------------------------------------------------------------------------\n");
         sb.append(String.format("  %-38s : %d students%n", "Total Registered Students", getTotalRegisteredStudents()));
@@ -258,7 +203,7 @@ public class ProjectReportService {
         sb.append(String.format("  %-38s : Rs. %,.2f%n", "Total Catalog Valuation", getTotalCatalogValuation()));
         sb.append(String.format("  %-38s : %.2f / 5.00 ★%n", "Platform Average Seller Rating", getAverageSellerRating()));
 
-        // Section 2: Transaction Lifecycle
+        // requests stats
         sb.append("\n2. TRANSACTION & EXCHANGE REQUEST LIFECYCLE\n");
         sb.append("--------------------------------------------------------------------------------\n");
         sb.append(String.format("  %-38s : %d requests%n", "Pending Requests (Awaiting Seller)", getTotalPendingRequests()));
@@ -266,7 +211,7 @@ public class ProjectReportService {
         sb.append(String.format("  %-38s : %d requests%n", "Completed Transactions", getTotalCompletedRequests()));
         sb.append(String.format("  %-38s : %d requests%n", "Rejected Requests", getTotalRejectedRequests()));
 
-        // Section 3: Semester Distribution (Native Array)
+        // sem wise bar chart
         sb.append("\n3. TEXTBOOK DISTRIBUTION ACROSS SEMESTERS (1D ARRAY)\n");
         sb.append("--------------------------------------------------------------------------------\n");
         int[] semDist = getSemesterDistribution();
@@ -278,7 +223,7 @@ public class ProjectReportService {
             sb.append(String.format("  Semester %d : %2d books | %s%n", sem, count, bar));
         }
 
-        // Section 4: Most Popular Academic Subjects (HashMap & Streams)
+        // top 10 popular subjects
         sb.append("\n4. TOP MOST POPULAR ACADEMIC SUBJECTS (FREQUENCY RANKING)\n");
         sb.append("--------------------------------------------------------------------------------\n");
         sb.append(String.format("  %-4s | %-36s | %-12s%n", "Rank", "Subject Name", "Total Books"));
@@ -287,10 +232,10 @@ public class ProjectReportService {
         int rank = 1;
         for (Map.Entry<String, Long> entry : popularSubjects.entrySet()) {
             sb.append(String.format("  #%-3d | %-36s | %-12d%n", rank++, entry.getKey(), entry.getValue()));
-            if (rank > 10) break; // Top 10
+            if (rank > 10) break; // bas top 10 dikhana h
         }
 
-        // Section 5: Most Active Sellers Leaderboard
+        // top 5 sellers table
         sb.append("\n5. MOST ACTIVE STUDENT SELLERS LEADERBOARD\n");
         sb.append("--------------------------------------------------------------------------------\n");
         sb.append(String.format("  %-4s | %-18s | %-20s | %-6s | %-7s | %-6s | %-6s%n",
@@ -309,7 +254,7 @@ public class ProjectReportService {
                     sa.getBooksExchanged()));
         }
 
-        // Section 6: College Participation Distribution
+        // college wise student count
         sb.append("\n6. CAMPUS & UNIVERSITY PARTICIPATION (STUDENT NETWORK)\n");
         sb.append("--------------------------------------------------------------------------------\n");
         Map<String, Integer> colleges = getCollegeParticipationMap();

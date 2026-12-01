@@ -1,8 +1,6 @@
 package com.bookloop.util;
 
-/**
- * Utility helpers for string formatting, CSV escaping/parsing, and tabular display.
- */
+// string formatting, csv parsing aur table print karne ke helpers
 public class StringUtils {
 
     public static void demonstrateStringPoolAndImmutability() {
@@ -46,17 +44,9 @@ public class StringUtils {
         return text.toLowerCase().indexOf(keyword.toLowerCase());
     }
 
-    // ==========================================
-    // String Manipulation & Formatting
-    // ==========================================
-
-    /**
-     * Formats a book listing for display.
-     * Demonstrates String.format and manipulation methods.
-     */
+    // formats one book row cleanly for console output
     public static String formatBookListing(String id, String title, String author,
                                            int semester, double price, String status) {
-        // Demonstrate substring, trim, toUpperCase
         String shortTitle = title.length() > 30 ? title.substring(0, 27) + "..." : title;
         String shortAuthor = author.length() > 18 ? author.substring(0, 15) + "..." : author;
 
@@ -64,78 +54,52 @@ public class StringUtils {
                 id, shortTitle.trim(), shortAuthor.trim(), semester, price, status.toUpperCase());
     }
 
-    /**
-     * Formats a student profile summary.
-     * Demonstrates String.format, concatenation, and manipulation.
-     */
+    // student profile ek line me format krta h
     public static String formatStudentSummary(String name, String college, String dept,
                                                int semester, double rating) {
-        // Demonstrate split to extract first name
         String[] nameParts = name.split(" ");
         String firstName = nameParts[0];
 
-        // Demonstrate String.join
         String fullDept = String.join(" - ", dept, "Semester " + semester);
 
         return String.format("%s (%s) | %s | Rating: %.1f★", firstName, college, fullDept, rating);
     }
 
-    /**
-     * Validates and formats ISBN.
-     * Demonstrates String manipulation: replace, matches (regex), length.
-     */
+    // isbn clean & check krta h (10 or 13 digit)
     public static String formatISBN(String isbn) {
         if (isbn == null || isbn.trim().isEmpty() || "N/A".equalsIgnoreCase(isbn.trim())) {
             return "N/A";
         }
-        // Remove hyphens and spaces for validation
         String cleaned = isbn.replace("-", "").replace(" ", "").trim();
-        // Check if it's a valid ISBN-10 or ISBN-13
         if (cleaned.matches("\\d{10}") || cleaned.matches("\\d{13}")) {
             return isbn.trim();
         }
-        return isbn.trim(); // Return as-is if format is non-standard
+        return isbn.trim(); // non-standard hua toh waise hi wapas bhej do
     }
 
-    /**
-     * Validates email format.
-     * Demonstrates String methods: contains, endsWith, indexOf, split.
-     */
+    // basic email format validation
     public static boolean isValidEmail(String email) {
         if (email == null || email.trim().isEmpty()) return false;
         email = email.trim().toLowerCase();
 
-        // Must contain exactly one @
         int atIndex = email.indexOf('@');
         if (atIndex <= 0 || atIndex != email.lastIndexOf('@')) return false;
 
-        // Must have domain part with dot
         String domain = email.substring(atIndex + 1);
         return domain.contains(".") && !domain.startsWith(".") && !domain.endsWith(".");
     }
 
-    /**
-     * Validates phone number format.
-     * Demonstrates String methods: startsWith, replace, matches.
-     */
+    // 10-12 digit phone number check
     public static boolean isValidPhone(String phone) {
         if (phone == null || phone.trim().isEmpty()) return false;
         String cleaned = phone.replace(" ", "").replace("-", "").replace("+", "").trim();
-        // Indian phone: should be 10-12 digits
         return cleaned.matches("\\d{10,12}");
     }
 
-    // ==========================================
-    // StringBuilder Usage (non-synchronized, single-threaded)
-    // ==========================================
-
-    /**
-     * Builds a detailed book report using StringBuilder.
-     * Demonstrates append, insert, delete, reverse, toString, length, capacity.
-     */
+    // box format me book report string banata h
     public static String buildBookReport(String title, String author, String subject,
                                           int semester, double price, String condition) {
-        StringBuilder sb = new StringBuilder(256); // Initial capacity hint
+        StringBuilder sb = new StringBuilder(256);
         sb.append("╔══════════════════════════════════════════════╗\n");
         sb.append("║           BOOK DETAIL REPORT                ║\n");
         sb.append("╠══════════════════════════════════════════════╣\n");
@@ -159,14 +123,7 @@ public class StringUtils {
         return sb.toString();
     }
 
-    // ==========================================
-    // StringBuffer Usage (synchronized, thread-safe)
-    // ==========================================
-
-    /**
-     * Builds an activity log entry using StringBuffer (thread-safe).
-     * Demonstrates StringBuffer for concurrent/shared string building.
-     */
+    // thread-safe activity log string using StringBuffer
     public static String buildActivityLogEntry(String timestamp, String action,
                                                 String userId, String details) {
         StringBuffer sbuf = new StringBuffer(128);
@@ -177,9 +134,7 @@ public class StringUtils {
         return sbuf.toString();
     }
 
-    /**
-     * Thread-safe search history builder using StringBuffer.
-     */
+    // shared buffer search history rakhne k liye
     public static StringBuffer sharedSearchHistoryBuffer = new StringBuffer();
 
     public static synchronized void appendSearchToHistory(String keyword) {
@@ -187,63 +142,44 @@ public class StringUtils {
                 .append("] Searched: ").append(keyword).append("\n");
     }
 
-    // ==========================================
-    // Wrapper Classes & Parsing Demonstration
-    // ==========================================
-
-    /**
-     * Demonstrates wrapper classes and parsing.
-     * Shows Integer, Double, Boolean wrapper usage, auto-boxing, unboxing, parsing.
-     */
+    // wrapper class demo examples
     public static void demonstrateWrapperClasses() {
         System.out.println("\n--- WRAPPER CLASSES & PARSING DEMONSTRATION ---");
 
-        // Auto-boxing: primitive -> Wrapper
         int primitiveInt = 42;
-        Integer wrappedInt = primitiveInt; // Auto-boxing
+        Integer wrappedInt = primitiveInt;
         System.out.println("Auto-boxing int -> Integer: " + wrappedInt);
 
-        // Auto-unboxing: Wrapper -> primitive
-        double unboxedDouble = Double.valueOf(99.99); // Auto-unboxing
+        double unboxedDouble = Double.valueOf(99.99);
         System.out.println("Auto-unboxing Double -> double: " + unboxedDouble);
 
-        // Parsing strings to numbers (common in user input validation)
         String priceStr = "450";
         String semesterStr = "5";
         String ratingStr = "4.8";
         String availableStr = "true";
 
-        // Integer.parseInt - unchecked NumberFormatException if invalid
         Integer parsedPrice = Integer.parseInt(priceStr);
         System.out.println("Integer.parseInt(\"" + priceStr + "\"): " + parsedPrice);
 
-        // Integer.valueOf - returns Integer object
         Integer semesterObj = Integer.valueOf(semesterStr);
         System.out.println("Integer.valueOf(\"" + semesterStr + "\"): " + semesterObj);
 
-        // Double.parseDouble
         Double parsedRating = Double.parseDouble(ratingStr);
         System.out.println("Double.parseDouble(\"" + ratingStr + "\"): " + parsedRating);
 
-        // Boolean.parseBoolean
         Boolean isAvailable = Boolean.parseBoolean(availableStr);
         System.out.println("Boolean.parseBoolean(\"" + availableStr + "\"): " + isAvailable);
 
-        // Wrapper utility methods
         System.out.println("Integer.MAX_VALUE: " + Integer.MAX_VALUE);
         System.out.println("Double.MIN_VALUE:  " + Double.MIN_VALUE);
         System.out.println("Integer.toBinaryString(42): " + Integer.toBinaryString(42));
         System.out.println("Integer.toHexString(255):   " + Integer.toHexString(255));
 
-        // Comparison using wrapper methods
         System.out.println("Integer.compare(10, 20): " + Integer.compare(10, 20));
         System.out.println("Double.compare(4.5, 4.5): " + Double.compare(4.5, 4.5));
     }
 
-    /**
-     * Safe parsing with wrapper classes - returns default value on parse failure.
-     * Demonstrates exception handling with wrapper class parsing.
-     */
+    // parse int safely without crashing
     public static int safeParseInt(String value, int defaultValue) {
         try {
             return Integer.parseInt(value.trim());
@@ -264,37 +200,25 @@ public class StringUtils {
         return Boolean.parseBoolean(value != null ? value.trim() : "false");
     }
 
-    // ==========================================
-    // Multidimensional Array Usage
-    // ==========================================
-
-    /**
-     * Builds a semester-subject matrix using a 2D array.
-     * Demonstrates multidimensional arrays for organizing book data.
-     *
-     * @return 2D String array [semester][subject columns] with book counts
-     */
+    // 2D array matrix banata h (semesters x categories)
     public static String[][] buildSemesterSubjectMatrix(java.util.List<com.bookloop.model.Book> books) {
-        // 8 semesters x 6 categories: CS, Electronics, Math, Data Science, Mechanical, Other
         String[] categories = {"Computer Science", "Electronics", "Mathematics",
                                "Data Science", "Mechanical", "Other"};
-        // Row 0 = header, Rows 1-8 = semesters
+        // row 0 header hai, 1..8 sems
         String[][] matrix = new String[9][categories.length + 1];
 
-        // Header row
         matrix[0][0] = "Semester";
         for (int c = 0; c < categories.length; c++) {
             matrix[0][c + 1] = categories[c];
         }
 
-        // Initialize data rows
         int[][] counts = new int[8][categories.length];
         for (com.bookloop.model.Book book : books) {
-            int semIdx = book.getSemester() - 1; // 0-based
+            int semIdx = book.getSemester() - 1;
             if (semIdx < 0 || semIdx >= 8) continue;
 
             String cat = book.getCategory();
-            int catIdx = categories.length - 1; // Default to "Other"
+            int catIdx = categories.length - 1; // match na ho toh Other me daal do
             for (int c = 0; c < categories.length - 1; c++) {
                 if (categories[c].equalsIgnoreCase(cat)) {
                     catIdx = c;
@@ -304,7 +228,6 @@ public class StringUtils {
             counts[semIdx][catIdx]++;
         }
 
-        // Fill matrix
         for (int s = 0; s < 8; s++) {
             matrix[s + 1][0] = "Sem " + (s + 1);
             for (int c = 0; c < categories.length; c++) {
@@ -315,14 +238,11 @@ public class StringUtils {
         return matrix;
     }
 
-    /**
-     * Prints a 2D array as a formatted table.
-     * Demonstrates multidimensional array traversal.
-     */
+    // 2d array ko table jaisa print krta h
     public static void printMatrix(String[][] matrix) {
         if (matrix == null || matrix.length == 0) return;
 
-        // Calculate column widths
+        // max width per col nikal lo
         int cols = matrix[0].length;
         int[] widths = new int[cols];
         for (String[] row : matrix) {
@@ -333,7 +253,6 @@ public class StringUtils {
             }
         }
 
-        // Print with formatting
         StringBuilder divider = new StringBuilder("+");
         for (int w : widths) {
             for (int i = 0; i < w + 2; i++) divider.append("-");
@@ -348,7 +267,7 @@ public class StringUtils {
                 line.append(String.format(" %-" + widths[c] + "s |", cell));
             }
             System.out.println(line);
-            if (r == 0) System.out.println(divider); // Header separator
+            if (r == 0) System.out.println(divider);
         }
         System.out.println(divider);
     }
@@ -361,10 +280,7 @@ public class StringUtils {
         return field;
     }
 
-    /**
-     * Parses a CSV line respecting quoted fields.
-     * Demonstrates detailed character-level String processing.
-     */
+    // csv row parse krta h quotes handle krke
     public static String[] parseCSVLine(String line) {
         if (line == null || line.isEmpty()) return new String[0];
         java.util.List<String> fields = new java.util.ArrayList<>();

@@ -3,9 +3,7 @@ package com.bookloop.comparator;
 import com.bookloop.model.Book;
 import java.util.Comparator;
 
-/**
- * Comparator to sort Books by Author name alphabetically (A to Z).
- */
+// sorts books by auther name A to Z
 public class BookAuthorComparator implements Comparator<Book> {
     @Override
     public int compare(Book b1, Book b2) {

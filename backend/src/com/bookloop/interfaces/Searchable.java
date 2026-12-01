@@ -1,8 +1,6 @@
 package com.bookloop.interfaces;
 
-/**
- * Contract for catalog items that can be searched by keyword, subject, or semester.
- */
+// interface for searchng items by keyword, subject ya semester
 public interface Searchable {
 
     boolean matchesKeyword(String keyword);

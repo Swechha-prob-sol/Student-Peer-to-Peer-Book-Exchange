@@ -7,9 +7,7 @@ import com.bookloop.util.ValidationUtil;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * Service managing peer ratings, trust scores, and student reviews.
- */
+// seller ke ratings aur reviews handle krta h
 public class RatingService {
     private final DataStore store;
     private static int nextRatingIdNum = 406;
@@ -18,9 +16,7 @@ public class RatingService {
         this.store = store;
     }
 
-    /**
-     * Submits a peer rating and review for a seller.
-     */
+    // seller ko rating + review dene k liye
     public Rating rateSeller(String sellerId, Student reviewer, double score, String comment) {
         if (reviewer == null) {
             throw new IllegalArgumentException("Reviewer must be a registered student.");
@@ -30,7 +26,7 @@ public class RatingService {
             throw new IllegalArgumentException("Seller not found with ID: " + sellerId);
         }
 
-        // Validate rating rules (bounds, no self-rating, comment length)
+        // khud ko rate nhi kr skte aur score 1-5 hona chahiye
         ValidationUtil.validateRating(sellerId, reviewer.getId(), score, comment);
 
         while (store.getAllRatings().stream().anyMatch(r -> r.getId().equals("REV" + nextRatingIdNum))) {

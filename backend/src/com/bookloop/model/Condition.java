@@ -1,8 +1,6 @@
 package com.bookloop.model;
 
-/**
- * Enum representing the physical condition of a textbook.
- */
+// book ki physical conditon ke liye enum
 public enum Condition {
     LIKE_NEW("Like New"),
     VERY_GOOD("Very Good"),

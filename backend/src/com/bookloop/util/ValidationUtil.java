@@ -5,12 +5,10 @@ import com.bookloop.model.ListingType;
 
 import java.util.regex.Pattern;
 
-/**
- * Input validation helpers for students, books, requests, ratings, and system IDs.
- */
+// sabhi inputs validate krne ka helper (student, book, request, rating, ids)
 public final class ValidationUtil {
 
-    // Academic or standard domains such as student@college.ac.in or name@univ.edu
+    // college / standard email regex
     private static final Pattern ACADEMIC_EMAIL_PATTERN = Pattern.compile(
             "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.(ac\\.in|edu|edu\\.in|org|in|com)$",
             Pattern.CASE_INSENSITIVE
@@ -32,14 +30,7 @@ public final class ValidationUtil {
         throw new UnsupportedOperationException("ValidationUtil is a utility class and cannot be instantiated.");
     }
 
-    // ==========================================
-    // 1. Student Details Validation
-    // ==========================================
-
-    /**
-     * Validates all registration parameters for a student.
-     * Throws ValidationException with specific diagnostic information on failure.
-     */
+    // checks all student registration fields
     public static void validateStudent(String name, String email, String phone,
                                        String college, String department, int semester) {
         validateStudentName(name);
@@ -58,7 +49,7 @@ public final class ValidationUtil {
         if (trimmed.length() < 2 || trimmed.length() > 60) {
             throw new ValidationException("name", name, "Student name must be between 2 and 60 characters long.");
         }
-        // Allow alphabetic characters, spaces, dots, and hyphens
+        // only letters, spaces, dots, hyphens allowed in name
         if (!trimmed.matches("^[A-Za-z\\s.-]+$")) {
             throw new ValidationException("name", name, "Student name can only contain letters, spaces, hyphens, and periods.");
         }
@@ -114,9 +105,7 @@ public final class ValidationUtil {
         }
     }
 
-    /**
-     * Validates semester passed as String using Wrapper class parsing.
-     */
+    // string sem ko int me parse + validate krta h
     public static int validateAndParseSemester(String semesterStr) {
         if (semesterStr == null || semesterStr.trim().isEmpty()) {
             throw new ValidationException("semester", semesterStr, "Semester input cannot be empty.");
@@ -130,13 +119,7 @@ public final class ValidationUtil {
         }
     }
 
-    // ==========================================
-    // 2. Book Details Validation
-    // ==========================================
-
-    /**
-     * Validates complete book listing parameters.
-     */
+    // book add/edit karne ke time inputs check
     public static void validateBook(String title, String author, String isbn,
                                     String subject, int semester, double price, ListingType listingType) {
         validateBookTitle(title);
@@ -148,7 +131,7 @@ public final class ValidationUtil {
         if (listingType == null) {
             throw new ValidationException("listingType", null, "Listing type (FOR_SALE, FOR_EXCHANGE, BOTH) must be specified.");
         }
-        // Business rule: books exclusively for sale cannot have a zero price
+        // sirf sale wali book 0 price pe nhi dal skte
         if (listingType == ListingType.FOR_SALE && price <= 0.0) {
             throw new ValidationException("price", price, "Books listed exclusively for sale must have a price greater than 0.");
         }
@@ -185,17 +168,16 @@ public final class ValidationUtil {
 
     public static void validateIsbn(String isbn) {
         if (isbn == null || isbn.trim().isEmpty()) {
-            return; // ISBN is optional; empty is allowed
+            return; // isbn optional h
         }
         String cleaned = isbn.trim().replaceAll("[- ]", "");
-        // Valid ISBNs are either 10 or 13 digits (or 10 ending in 'X')
+        // 10 or 13 digit isbn check
         if (!cleaned.matches("^(97[89])?\\d{9}[\\dX]$")) {
             throw new ValidationException("isbn", isbn, "Invalid ISBN format. Expected valid ISBN-10 or ISBN-13 format.");
         }
     }
 
     public static void validatePrice(double price) {
-        // Wrapper class comparison
         if (Double.compare(price, MIN_BOOK_PRICE) < 0) {
             throw new ValidationException("price", price, "Book price cannot be negative.");
         }
@@ -205,9 +187,7 @@ public final class ValidationUtil {
         }
     }
 
-    /**
-     * Validates and parses a string price using Double.parseDouble().
-     */
+    // parse string price into double
     public static double validateAndParsePrice(String priceStr) {
         if (priceStr == null || priceStr.trim().isEmpty()) {
             throw new ValidationException("price", priceStr, "Price input cannot be empty.");
@@ -220,10 +200,6 @@ public final class ValidationUtil {
             throw new ValidationException("price", priceStr, "Price must be a valid numeric value.");
         }
     }
-
-    // ==========================================
-    // 3. ID Validation Methods
-    // ==========================================
 
     private static void validateIdFormat(String fieldName, String id, Pattern pattern, String emptyMsg, String formatMsg) {
         if (id == null || id.trim().isEmpty()) {
@@ -258,20 +234,14 @@ public final class ValidationUtil {
                 "Invalid Rating ID format. Expected 'REV' followed by digits (e.g., REV401).");
     }
 
-    // ==========================================
-    // 4. Exchange Request Details Validation
-    // ==========================================
-
-    /**
-     * Validates exchange/purchase request creation parameters.
-     */
+    // exchange ya purchase request validate krne ke liye
     public static void validateExchangeRequest(String bookId, String sellerId, String requesterId,
                                                String requestType, String offeredBookId) {
         validateBookId(bookId);
         validateStudentId(sellerId);
         validateStudentId(requesterId);
 
-        // Student cannot trade with themselves
+        // khud ki book pe req nhi bhej skte
         if (sellerId.trim().equalsIgnoreCase(requesterId.trim())) {
             throw new ValidationException("requesterId", requesterId,
                     "Self-trading is forbidden: A student cannot submit an exchange or purchase request for their own book.");
@@ -287,7 +257,7 @@ public final class ValidationUtil {
                     "Request type must be either 'Exchange' or 'Purchase'. Received: " + requestType);
         }
 
-        // If request is an Exchange, offered book must be specified and distinct
+        // exchange me dusri book ki id dena zaruri h aur same book nhi ho skti
         if (typeLower.equals("exchange")) {
             if (offeredBookId == null || offeredBookId.trim().isEmpty()) {
                 throw new ValidationException("offeredBookId", offeredBookId,
@@ -301,18 +271,12 @@ public final class ValidationUtil {
         }
     }
 
-    // ==========================================
-    // 5. Rating & Review Validation
-    // ==========================================
-
-    /**
-     * Validates peer rating parameters.
-     */
+    // seller review/rating validation
     public static void validateRating(String sellerId, String reviewerId, double score, String comment) {
         validateStudentId(sellerId);
         validateStudentId(reviewerId);
 
-        // Student cannot rate themselves
+        // khud ko rate nhi krna h
         if (sellerId.trim().equalsIgnoreCase(reviewerId.trim())) {
             throw new ValidationException("reviewerId", reviewerId,
                     "Students cannot rate or review their own seller profile.");
@@ -348,10 +312,6 @@ public final class ValidationUtil {
             throw new ValidationException("ratingScore", scoreStr, "Rating must be a numeric score between 1.0 and 5.0.");
         }
     }
-
-    // ==========================================
-    // Boolean Convenience Predicates
-    // ==========================================
 
     public static boolean isValidStudentId(String id) {
         return id != null && STUDENT_ID_PATTERN.matcher(id.trim()).matches();

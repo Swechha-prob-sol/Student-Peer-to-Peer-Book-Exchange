@@ -3,9 +3,7 @@ package com.bookloop.model;
 import com.bookloop.interfaces.Displayable;
 import java.util.Objects;
 
-/**
- * Base class for transaction requests between students.
- */
+// abstract class for student to student requests
 public abstract class Request implements Displayable {
     private static int requestCounter = 300;
 
@@ -36,11 +34,11 @@ public abstract class Request implements Displayable {
         this.notes = notes != null ? notes : "";
     }
 
-    // Abstract method to be implemented by concrete requests
+    // subclass me implment krna padega ye dono
     public abstract String getRequestType();
     public abstract boolean processStatusUpdate(RequestStatus newStatus);
 
-    // Getters and Setters
+    // getters setters
 
     public String getId() {
         return id;

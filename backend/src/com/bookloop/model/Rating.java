@@ -3,9 +3,7 @@ package com.bookloop.model;
 import com.bookloop.interfaces.Displayable;
 import java.util.Objects;
 
-/**
- * Represents a peer review and star rating submitted for a seller.
- */
+// seller ko jo review aur star rating milti h uska class
 public class Rating implements Displayable {
     private static int ratingCounter = 400;
 
@@ -69,7 +67,7 @@ public class Rating implements Displayable {
     }
 
     public final void setRating(double rating) {
-        // Enforce rating bounds between 1.0 and 5.0
+        // rating 1 se 5 ke beech me hi rehni chahiye
         this.rating = Math.max(1.0, Math.min(5.0, rating));
     }
 

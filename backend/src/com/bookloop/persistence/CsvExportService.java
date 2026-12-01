@@ -10,10 +10,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
-/**
- * Generates user-facing CSV exports and analytics reports into the exports/ folder
- * without touching internal persistence files in data/.
- */
+// exports folder me user reports aur csv files banata h (data/ folder ko bina touch kiye)
 public class CsvExportService {
 
     public static final String DEFAULT_EXPORT_DIR = "exports";
@@ -30,9 +27,7 @@ public class CsvExportService {
         ensureExportDirectory();
     }
 
-    /**
-     * Value object representing the outcome of an export operation.
-     */
+    // ek export file ka result/status rakhne ke liye class
     public static class ExportResult {
         private final String fileName;
         private final String fullPath;
@@ -65,9 +60,7 @@ public class CsvExportService {
         }
     }
 
-    /**
-     * Ensures export directory exists and is distinct from persistence directory.
-     */
+    // exports folder nhi h toh bana deta h
     private void ensureExportDirectory() {
         File dir = new File(exportDirectory);
         if (!dir.exists()) {
@@ -78,9 +71,7 @@ public class CsvExportService {
         }
     }
 
-    /**
-     * Safety guard ensuring an export target never points to active persistence files.
-     */
+    // safety check taaki galti se data/ folder ki main files overwrite na ho jaye
     private void assertNotPersistencePath(String targetPath) {
         File target = new File(targetPath);
         File parent = target.getParentFile();
@@ -90,19 +81,7 @@ public class CsvExportService {
         }
     }
 
-    // ==========================================
-    // Master Export All Operation
-    // ==========================================
-
-    /**
-     * Exports all five core entities and reports in one comprehensive operation.
-     * Generates:
-     * 1. students_export.csv
-     * 2. books_export.csv
-     * 3. requests_export.csv
-     * 4. ratings_export.csv
-     * 5. analytics_summary_export.csv
-     */
+    // exports all 5 csvs at once (students, books, reqs, ratings, analytics)
     public List<ExportResult> exportAll(DataStore store, ProjectReportService reportService) {
         List<ExportResult> results = new ArrayList<>();
         ensureExportDirectory();
@@ -254,13 +233,7 @@ public class CsvExportService {
         return new ExportResult(file.getName(), file.getAbsolutePath(), ratings.size(), file.length(), true, "OK");
     }
 
-    // ==========================================
-    // 5. Export Analytics & Summary Report
-    // ==========================================
-
-    /**
-     * Exports comprehensive project analytics report to a structured multi-table CSV file.
-     */
+    // analytics summary csv export (multi section report)
     public ExportResult exportAnalyticsReport(ProjectReportService reportService, String targetPath) throws IOException {
         assertNotPersistencePath(targetPath);
         ensureExportDirectory();
@@ -268,14 +241,14 @@ public class CsvExportService {
 
         int recordCount = 0;
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(file))) {
-            // Header comments
+            // top header
             writer.write("# BOOKLOOP PLATFORM ANALYTICS & EXECUTIVE SUMMARY REPORT");
             writer.newLine();
             writer.write("# Generated At: " + LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
             writer.newLine();
             writer.newLine();
 
-            // Table 1: Core Platform Key Performance Indicators
+            // main metrics table
             writer.write("SECTION 1: CORE PLATFORM KEY PERFORMANCE INDICATORS");
             writer.newLine();
             writer.write("Metric,Value");
@@ -308,7 +281,7 @@ public class CsvExportService {
 
             writer.newLine();
 
-            // Table 2: Semester Distribution (Native Array)
+            // semester distribution table
             writer.write("SECTION 2: TEXTBOOK DISTRIBUTION ACROSS SEMESTERS (1D ARRAY)");
             writer.newLine();
             writer.write("Semester,Total_Books");
@@ -322,7 +295,7 @@ public class CsvExportService {
 
             writer.newLine();
 
-            // Table 3: Academic Subject Frequency Ranking
+            // subjects frequency table
             writer.write("SECTION 3: MOST POPULAR ACADEMIC SUBJECTS (FREQUENCY RANKING)");
             writer.newLine();
             writer.write("Rank,Subject,Book_Count");
@@ -337,7 +310,7 @@ public class CsvExportService {
 
             writer.newLine();
 
-            // Table 4: Active Sellers Leaderboard
+            // top sellers leaderboard
             writer.write("SECTION 4: TOP ACTIVE SELLERS LEADERBOARD");
             writer.newLine();
             writer.write("Rank,Student_ID,Student_Name,College,Rating,Books_Listed,Books_Sold,Books_Exchanged,Activity_Score");

@@ -11,9 +11,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
-/**
- * Provides Stream API queries, aggregations, pagination, and functional-interface utilities.
- */
+// stream queries, filters, pagination wagera isme h
 public class StreamService {
 
     private final DataStore store;
@@ -22,145 +20,107 @@ public class StreamService {
         this.store = store;
     }
 
-    // ==========================================
-    // Functional Interfaces & Lambda Expressions
-    // ==========================================
-
-    /**
-     * Demonstrates functional interfaces with lambdas.
-     */
+    // testing predicate, function, consumer, supplier with lambdas
     public void demonstrateFunctionalInterfaces() {
         System.out.println("\n--- FUNCTIONAL INTERFACES & LAMBDA EXPRESSIONS ---");
 
-        // 1. Predicate<T> - takes T, returns boolean
+        // check price > 500
         Predicate<Book> isExpensive = book -> book.getPrice() > 500.0;
-        // Block lambda with multiple statements
+        // check cs category
         Predicate<Book> isCSBook = (Book book) -> {
             String category = book.getCategory();
             return category != null && category.equalsIgnoreCase("Computer Science");
         };
 
-        // 2. Function<T, R> - takes T, returns R
+        // formats book info string
         Function<Book, String> bookSummary = book ->
                 String.format("[%s] \"%s\" - Rs.%.0f", book.getId(), book.getTitle(), book.getPrice());
 
-        // 3. Consumer<T> - takes T, returns void
+        // prints one book
         Consumer<Book> printBook = book ->
                 System.out.printf("  > %s by %s (Rs.%.0f)%n", book.getTitle(), book.getAuthor(), book.getPrice());
 
-        // 4. Supplier<T> - takes nothing, returns T
+        // current time string
         Supplier<String> timestampSupplier = () ->
                 java.time.LocalDateTime.now().toString();
 
-        // Apply functional interfaces
         List<Book> books = store.getActiveBooks();
         System.out.println("\nExpensive CS Books (using Predicate):");
         books.stream()
-             .filter(isExpensive.and(isCSBook))  // Predicate composition with .and()
-             .forEach(printBook);                 // Consumer
+             .filter(isExpensive.and(isCSBook))
+             .forEach(printBook);
 
         System.out.println("\nBook summaries (using Function):");
         books.stream()
              .limit(5)
-             .map(bookSummary)                    // Function
-             .forEach(System.out::println);       // Method reference
+             .map(bookSummary)
+             .forEach(System.out::println);
 
         System.out.println("\nTimestamp: " + timestampSupplier.get());
     }
 
-    // ==========================================
-    // Stream API Operations
-    // ==========================================
-
-    /**
-     * Filters books by academic subject.
-     * Demonstrates: filter() with lambda.
-     */
+    // filter active books by subject
     public List<Book> filterBooksBySubject(String subject) {
         return store.getActiveBooks().stream()
                 .filter(book -> book.getSubject().equalsIgnoreCase(subject))
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Finds books within a price range.
-     * Demonstrates: filter() with compound predicate.
-     */
+    // books inside min-max price range sorted low to high
     public List<Book> findBooksInPriceRange(double minPrice, double maxPrice) {
         return store.getActiveBooks().stream()
                 .filter(book -> book.getPrice() >= minPrice && book.getPrice() <= maxPrice)
-                .sorted(Comparator.comparingDouble(Book::getPrice))  // Method reference
+                .sorted(Comparator.comparingDouble(Book::getPrice))
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Sorts books by price (ascending).
-     * Demonstrates: sorted() with Comparator and method reference.
-     */
+    // low to high price sort
     public List<Book> sortBooksByPrice() {
         return store.getActiveBooks().stream()
-                .sorted(Comparator.comparingDouble(Book::getPrice))  // Method reference
+                .sorted(Comparator.comparingDouble(Book::getPrice))
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Sorts books by price descending.
-     * Demonstrates: sorted() with Comparator.reversed().
-     */
+    // high to low price sort
     public List<Book> sortBooksByPriceDescending() {
         return store.getActiveBooks().stream()
                 .sorted(Comparator.comparingDouble(Book::getPrice).reversed())
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Displays books grouped by semester.
-     * Demonstrates: Collectors.groupingBy(), forEach on Map.
-     */
+    // group books sem wise
     public Map<Integer, List<Book>> groupBooksBySemester() {
         return store.getActiveBooks().stream()
-                .collect(Collectors.groupingBy(Book::getSemester));  // Method reference
+                .collect(Collectors.groupingBy(Book::getSemester));
     }
 
-    /**
-     * Gets distinct subject categories.
-     * Demonstrates: map() + distinct().
-     */
+    // unique subject names sorted A-Z
     public List<String> getDistinctSubjects() {
         return store.getActiveBooks().stream()
-                .map(Book::getSubject)         // Method reference: extracts subject
-                .distinct()                     // Removes duplicates
-                .sorted()                       // Natural alphabetical sort
+                .map(Book::getSubject)
+                .distinct()
+                .sorted()
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Gets the top N most expensive books.
-     * Demonstrates: sorted() + limit().
-     */
+    // top n mehengi books
     public List<Book> getTopExpensiveBooks(int n) {
         return store.getActiveBooks().stream()
                 .sorted(Comparator.comparingDouble(Book::getPrice).reversed())
-                .limit(n)                       // Take only top N
+                .limit(n)
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Skips first N books and returns the rest (pagination).
-     * Demonstrates: skip() + limit().
-     */
+    // pagination using skip & limit
     public List<Book> getBooksPaginated(int page, int pageSize) {
         return store.getActiveBooks().stream()
                 .sorted(Comparator.comparing(Book::getTitle, String.CASE_INSENSITIVE_ORDER))
-                .skip((long) (page - 1) * pageSize)  // Skip previous pages
-                .limit(pageSize)                       // Take only current page
+                .skip((long) (page - 1) * pageSize)
+                .limit(pageSize)
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Generates list of highly rated sellers (rating >= threshold).
-     * Demonstrates: filter() + sorted() + map() chained pipeline.
-     */
+    // sellers with rating >= minRating
     public List<GenericPair<String, Double>> getHighlyRatedSellers(double minRating) {
         return store.getAllStudents().stream()
                 .filter(s -> s.getRating() >= minRating)
@@ -172,78 +132,54 @@ public class StreamService {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Gets total value of all active book listings.
-     * Demonstrates: mapToDouble() + sum() (terminal operation).
-     */
+    // total price of all active books
     public double getTotalCatalogValue() {
         return store.getActiveBooks().stream()
-                .mapToDouble(Book::getPrice)   // Method reference
+                .mapToDouble(Book::getPrice)
                 .sum();
     }
 
-    /**
-     * Gets average book price.
-     * Demonstrates: mapToDouble() + average().
-     */
+    // avg book price
     public OptionalDouble getAverageBookPrice() {
         return store.getActiveBooks().stream()
                 .mapToDouble(Book::getPrice)
                 .average();
     }
 
-    /**
-     * Counts books per category.
-     * Demonstrates: Collectors.groupingBy() + Collectors.counting().
-     */
+    // har category me kitni books h
     public Map<String, Long> countBooksByCategory() {
         return store.getActiveBooks().stream()
                 .collect(Collectors.groupingBy(Book::getCategory, Collectors.counting()));
     }
 
-    /**
-     * Gets a comma-separated list of book titles.
-     * Demonstrates: Collectors.joining().
-     */
+    // comma seperated book titles string
     public String getBookTitlesList(int limit) {
         return store.getActiveBooks().stream()
-                .map(Book::getTitle)            // Method reference
+                .map(Book::getTitle)
                 .limit(limit)
-                .collect(Collectors.joining(", "));  // Join with separator
+                .collect(Collectors.joining(", "));
     }
 
-    /**
-     * Finds the cheapest book.
-     * Demonstrates: min() with Comparator.
-     */
+    // sbse sasti book
     public Optional<Book> findCheapestBook() {
         return store.getActiveBooks().stream()
                 .min(Comparator.comparingDouble(Book::getPrice));
     }
 
-    /**
-     * Finds the most expensive book.
-     * Demonstrates: max() with Comparator.
-     */
+    // sbse mehengi book
     public Optional<Book> findMostExpensiveBook() {
         return store.getActiveBooks().stream()
                 .max(Comparator.comparingDouble(Book::getPrice));
     }
 
-    /**
-     * Gets books by listing type using method reference.
-     * Demonstrates: filter with enum comparison.
-     */
+    // filter by sale / exchange / both
     public List<Book> getBooksByListingType(ListingType type) {
         return store.getActiveBooks().stream()
                 .filter(b -> b.getListingType() == type)
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Gets exchange requests by status.
-     * Demonstrates: filter() on enum.
-     */
+    // requests filtered by status, latest date pehle
     public List<ExchangeRequest> getRequestsByStatus(RequestStatus status) {
         return store.getAllRequests().stream()
                 .filter(r -> r.getStatus() == status)
@@ -251,26 +187,24 @@ public class StreamService {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Full stream pipeline demo: filters, transforms, sorts, limits, and collects.
-     */
+    // prints some sample stream outputs on console
     public void demonstrateFullStreamPipeline() {
         System.out.println("\n--- FULL STREAM API PIPELINE DEMONSTRATION ---");
 
         List<Book> books = store.getActiveBooks();
 
-        // Pipeline 1: filter -> map -> sorted -> distinct -> limit -> collect
+        // unique cs subjects (max 5)
         System.out.println("\n[Pipeline 1] Distinct subjects from CS books (limit 5):");
         List<String> csSubjects = books.stream()
-                .filter(b -> "Computer Science".equalsIgnoreCase(b.getCategory()))  // filter
-                .map(Book::getSubject)                                               // map (method ref)
-                .distinct()                                                          // distinct
-                .sorted()                                                            // sorted
-                .limit(5)                                                            // limit
-                .collect(Collectors.toList());                                        // collect
+                .filter(b -> "Computer Science".equalsIgnoreCase(b.getCategory()))
+                .map(Book::getSubject)
+                .distinct()
+                .sorted()
+                .limit(5)
+                .collect(Collectors.toList());
         csSubjects.forEach(s -> System.out.println("  - " + s));
 
-        // Pipeline 2: sorted -> skip -> limit (pagination)
+        // page 2 books
         System.out.println("\n[Pipeline 2] Books page 2 (skip 5, take 5):");
         books.stream()
                 .sorted(Comparator.comparing(Book::getTitle, String.CASE_INSENSITIVE_ORDER))
@@ -279,7 +213,7 @@ public class StreamService {
                 .forEach(b -> System.out.printf("  [%s] \"%s\" - Rs.%.0f%n",
                         b.getId(), b.getTitle(), b.getPrice()));
 
-        // Pipeline 3: filter -> sorted -> map -> collect with joining
+        // under 400rs books
         System.out.println("\n[Pipeline 3] Affordable books (<= Rs.400) titles:");
         String affordableTitles = books.stream()
                 .filter(b -> b.getPrice() <= 400.0)
@@ -288,7 +222,7 @@ public class StreamService {
                 .collect(Collectors.joining(" | "));
         System.out.println("  " + affordableTitles);
 
-        // Pipeline 4: groupingBy -> forEach
+        // sem wise count
         System.out.println("\n[Pipeline 4] Book count by semester:");
         Map<Integer, Long> semesterCounts = books.stream()
                 .collect(Collectors.groupingBy(Book::getSemester, Collectors.counting()));
@@ -296,7 +230,7 @@ public class StreamService {
                 .sorted(Map.Entry.comparingByKey())
                 .forEach(e -> System.out.printf("  Semester %d: %d books%n", e.getKey(), e.getValue()));
 
-        // Pipeline 5: Statistics
+        // price stats summary
         System.out.println("\n[Pipeline 5] Price statistics:");
         DoubleSummaryStatistics priceStats = books.stream()
                 .mapToDouble(Book::getPrice)
@@ -305,7 +239,7 @@ public class StreamService {
                 priceStats.getSum(), priceStats.getAverage(),
                 priceStats.getMin(), priceStats.getMax(), priceStats.getCount());
 
-        // Pipeline 6: Highly rated sellers
+        // top 5 sellers
         System.out.println("\n[Pipeline 6] Top 5 highly rated sellers:");
         store.getAllStudents().stream()
                 .filter(s -> s.getReviewCount() > 0)

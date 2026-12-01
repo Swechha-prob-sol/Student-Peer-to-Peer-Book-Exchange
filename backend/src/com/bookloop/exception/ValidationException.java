@@ -1,8 +1,6 @@
 package com.bookloop.exception;
 
-/**
- * Thrown when user input fails field-level validation rules.
- */
+// input validation fail hone pe throw krte hai
 public class ValidationException extends IllegalArgumentException {
 
     private static final long serialVersionUID = 1L;
@@ -64,9 +62,7 @@ public class ValidationException extends IllegalArgumentException {
         return reason;
     }
 
-    /**
-     * Returns a structured multi-line diagnostic summary.
-     */
+    // formatted error report print karne k liye string banata h
     public String getDiagnosticSummary() {
         StringBuilder sb = new StringBuilder();
         sb.append("=== Validation Error Report ===\n");

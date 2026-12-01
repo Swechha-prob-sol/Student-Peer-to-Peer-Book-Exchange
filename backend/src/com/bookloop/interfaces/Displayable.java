@@ -1,8 +1,6 @@
 package com.bookloop.interfaces;
 
-/**
- * Contract for entities that can print formatted details to the console.
- */
+// common interface console pe details print krne ke liye
 public interface Displayable {
 
     void displayDetails();
