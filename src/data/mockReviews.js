@@ -1,3 +1,4 @@
+// dummy seller reviews
 export const MOCK_REVIEWS = [
   {
     id: 'rev_1',

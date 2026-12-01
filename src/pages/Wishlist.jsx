@@ -14,7 +14,7 @@ export const Wishlist = () => {
 
   if (!currentUser) return null;
 
-  // Retrieve book objects corresponding to IDs in wishlist
+  // wishlist ids se book objects nikal lo
   const wishlistBooks = books.filter((b) => wishlist.includes(b.id));
 
   return (

@@ -2,6 +2,7 @@ import React from 'react';
 import { useBooks } from '../context/BookContext';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
+// toast alert popup (success / error / info)
 export const Toast = () => {
   const { toast, hideToast } = useBooks();
 

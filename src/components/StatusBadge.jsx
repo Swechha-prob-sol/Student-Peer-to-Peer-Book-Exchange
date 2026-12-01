@@ -16,7 +16,7 @@ export const StatusBadge = ({ status, type = 'status' }) => {
       badgeClass += 'badge-both';
     }
   } else {
-    // Normal transaction / book status
+    // normal status badges
     switch (normalized) {
       case 'active':
         badgeClass += 'badge-active';

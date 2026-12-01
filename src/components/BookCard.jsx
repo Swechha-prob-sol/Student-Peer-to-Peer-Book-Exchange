@@ -6,6 +6,7 @@ import { RatingStars } from './RatingStars';
 import { StatusBadge } from './StatusBadge';
 import { BookCover } from './BookCoverFallback';
 
+// single book card UI component
 export const BookCard = ({ book }) => {
   const { isInWishlist, toggleWishlist } = useBooks();
   const navigate = useNavigate();
@@ -14,6 +15,7 @@ export const BookCard = ({ book }) => {
 
   const inWishlist = isInWishlist(book.id);
 
+  // card click pe detail page na khule jab heart dabaye
   const handleWishlistClick = (e) => {
     e.preventDefault();
     e.stopPropagation();

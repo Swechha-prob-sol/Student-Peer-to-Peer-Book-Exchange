@@ -11,10 +11,10 @@ export const ExploreBooks = () => {
   const { books } = useBooks();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Search state initialized from URL if present
+  // url se search query le lo
   const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || '');
 
-  // Filter state
+  // filters
   const [filters, setFilters] = useState({
     subject: searchParams.get('subject') || 'All Subjects',
     semester: searchParams.get('semester') || 'All Semesters',
@@ -24,14 +24,14 @@ export const ExploreBooks = () => {
     minPrice: 0
   });
 
-  // Sort state
+  // sort option
   const [sortBy, setSortBy] = useState('newest');
 
-  // Pagination / Load More
+  // load more limit
   const [displayCount, setDisplayCount] = useState(8);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
-  // Update filters if searchParams change externally
+  // agar url params change ho toh sync krlo
   useEffect(() => {
     const s = searchParams.get('search');
     const subj = searchParams.get('subject');
@@ -41,7 +41,7 @@ export const ExploreBooks = () => {
 
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
-    setDisplayCount(8); // Reset pagination on filter change
+    setDisplayCount(8); // filter change pe wapas 8 pe reset
   };
 
   const handleResetFilters = () => {
@@ -59,13 +59,13 @@ export const ExploreBooks = () => {
     setDisplayCount(8);
   };
 
-  // Filter & Search Logic
+  // sab filters + search + sort yaha apply hota h
   const filteredBooks = useMemo(() => {
     return books.filter((book) => {
-      // Must be active listing
+      // active books only
       if (book.status && book.status !== 'Active') return false;
 
-      // Search term matching title, author, subject, or description
+      // search keyword match
       if (searchTerm.trim()) {
         const q = searchTerm.toLowerCase();
         const matchTitle = book.title?.toLowerCase().includes(q);
@@ -77,22 +77,22 @@ export const ExploreBooks = () => {
         }
       }
 
-      // Subject Filter
+      // subject
       if (filters.subject !== 'All Subjects' && book.subject !== filters.subject) {
         return false;
       }
 
-      // Semester Filter
+      // sem
       if (filters.semester !== 'All Semesters' && String(book.semester) !== String(filters.semester)) {
         return false;
       }
 
-      // Condition Filter
+      // condition
       if (filters.condition !== 'All Conditions' && book.condition !== filters.condition) {
         return false;
       }
 
-      // Listing Type Filter
+      // sale / exchange / both
       if (filters.listingType !== 'All Types') {
         if (filters.listingType === 'Both') {
           if (book.listingType !== 'Both') return false;
@@ -103,7 +103,7 @@ export const ExploreBooks = () => {
         }
       }
 
-      // Price Filter
+      // max price check
       if (book.listingType !== 'For Exchange') {
         if (book.price > filters.maxPrice) {
           return false;
@@ -131,7 +131,7 @@ export const ExploreBooks = () => {
 
   const visibleBooks = filteredBooks.slice(0, displayCount);
 
-  // Active filter pills
+  // selected filter tags
   const activePills = [];
   if (searchTerm.trim()) {
     activePills.push({ label: `"${searchTerm}"`, onRemove: () => setSearchTerm('') });
@@ -155,7 +155,7 @@ export const ExploreBooks = () => {
   return (
     <div className="explore-page page-wrapper" style={{ padding: '1.5rem 0 3.5rem 0' }}>
       <div className="container">
-        {/* Header */}
+        {/* page heading */}
         <div style={{ marginBottom: '1.25rem' }}>
           <h1 style={{ fontSize: '1.8rem', marginBottom: '0.2rem' }}>Academic Textbook Marketplace</h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
@@ -163,7 +163,7 @@ export const ExploreBooks = () => {
           </p>
         </div>
 
-        {/* Top Search & Filter Bar */}
+        {/* search & sort row */}
         <div
           style={{
             display: 'flex',
@@ -182,7 +182,7 @@ export const ExploreBooks = () => {
             />
           </div>
 
-          {/* Sort By Dropdown */}
+          {/* sort dropdown */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', minWidth: '180px' }}>
             <ArrowDownUp size={15} color="var(--text-muted)" />
             <select
@@ -199,7 +199,7 @@ export const ExploreBooks = () => {
             </select>
           </div>
 
-          {/* Mobile Filter Toggle Button */}
+          {/* mobile filter btn */}
           <button
             onClick={() => setMobileFilterOpen(true)}
             className="btn btn-outline filter-toggle-mobile-btn"
@@ -210,7 +210,7 @@ export const ExploreBooks = () => {
           </button>
         </div>
 
-        {/* Active Filter Pills Bar */}
+        {/* active filter tags */}
         {activePills.length > 0 && (
           <div
             style={{
@@ -275,7 +275,7 @@ export const ExploreBooks = () => {
           </div>
         )}
 
-        {/* Main Grid: Left Filter Panel + Right Book Cards Grid */}
+        {/* sidebar filters + results grid */}
         <div
           className="explore-grid-layout"
           style={{
@@ -285,7 +285,7 @@ export const ExploreBooks = () => {
             alignItems: 'start'
           }}
         >
-          {/* Desktop Left Sidebar Filter Panel */}
+          {/* left sidebar filters */}
           <div className="filter-panel-desktop" style={{ position: 'sticky', top: '75px' }}>
             <FilterPanel
               filters={filters}
@@ -295,9 +295,9 @@ export const ExploreBooks = () => {
             />
           </div>
 
-          {/* Right Results Column */}
+          {/* results list */}
           <div>
-            {/* Results Count Bar */}
+            {/* total count */}
             <div
               style={{
                 display: 'flex',
@@ -311,7 +311,7 @@ export const ExploreBooks = () => {
               </span>
             </div>
 
-            {/* Book Cards Grid */}
+            {/* cards grid */}
             {filteredBooks.length === 0 ? (
               <div className="empty-state">
                 <div className="empty-icon-wrap">
@@ -340,7 +340,7 @@ export const ExploreBooks = () => {
                   ))}
                 </div>
 
-                {/* Load More Button */}
+                {/* load more */}
                 {displayCount < filteredBooks.length && (
                   <div style={{ textAlign: 'center', marginTop: '3rem' }}>
                     <button
@@ -358,7 +358,7 @@ export const ExploreBooks = () => {
         </div>
       </div>
 
-      {/* Mobile Filters Modal */}
+      {/* mobile filter popup */}
       {mobileFilterOpen && (
         <Modal
           isOpen={mobileFilterOpen}

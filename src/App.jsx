@@ -3,13 +3,13 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'r
 import { AuthProvider } from './context/AuthContext';
 import { BookProvider } from './context/BookContext';
 
-// Components
+// components
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { Toast } from './components/Toast';
 import { ProtectedRoute } from './components/ProtectedRoute';
 
-// Pages
+// pages
 import { Home } from './pages/Home';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
@@ -26,11 +26,11 @@ import { SellerProfile } from './pages/SellerProfile';
 import { ProfileSettings } from './pages/ProfileSettings';
 import { MyReviews } from './pages/MyReviews';
 
-// Layout wrapper to conditionally show Footer
+// footer show krna h ya hide krna h iske liye wrapper
 const AppLayout = () => {
   const location = useLocation();
 
-  // Hide footer on full-height dashboard/messages pages for cleanest startup aesthetic
+  // dashboard & messages pages pe footer hide rakhte h
   const isDashboardView = [
     '/dashboard',
     '/my-listings',
@@ -48,7 +48,7 @@ const AppLayout = () => {
       <Toast />
       <div className="page-wrapper">
         <Routes>
-          {/* Public Routes */}
+          {/* open routes */}
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
@@ -56,7 +56,7 @@ const AppLayout = () => {
           <Route path="/books/:id" element={<BookDetails />} />
           <Route path="/seller/:id" element={<SellerProfile />} />
 
-          {/* Protected Routes */}
+          {/* login required routes */}
           <Route
             path="/add-book"
             element={
@@ -130,7 +130,7 @@ const AppLayout = () => {
             }
           />
 
-          {/* Fallback */}
+          {/* unknown route home pe bhej do */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>

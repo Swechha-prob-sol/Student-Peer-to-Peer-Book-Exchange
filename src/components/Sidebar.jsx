@@ -22,7 +22,7 @@ export const Sidebar = () => {
 
   if (!currentUser) return null;
 
-  // Compute counts for badges
+  // sidebar badges ka count nikal lo
   const myListingsCount = books.filter((b) => b.sellerId === currentUser.id && b.status === 'Active').length;
   const pendingRequestsCount = requests.filter(
     (r) => (r.sellerId === currentUser.id || r.requesterId === currentUser.id) && r.status === 'Pending'
@@ -38,7 +38,7 @@ export const Sidebar = () => {
 
   return (
     <aside className="sidebar">
-      {/* Student Profile Card in Sidebar */}
+      {/* user info card */}
       <div className="sidebar-profile">
         <img
           src={currentUser.avatar}
@@ -58,7 +58,7 @@ export const Sidebar = () => {
         </div>
       </div>
 
-      {/* Quick Action Button */}
+      {/* add book shortcut */}
       <div style={{ marginBottom: '1.25rem' }}>
         <button
           onClick={() => navigate('/add-book')}
@@ -70,7 +70,7 @@ export const Sidebar = () => {
         </button>
       </div>
 
-      {/* Navigation Items */}
+      {/* nav links */}
       <ul className="sidebar-nav">
         <li>
           <NavLink

@@ -10,7 +10,7 @@ export const AuthProvider = ({ children }) => {
   });
 
   const [currentUser, setCurrentUser] = useState(() => {
-    // Default to the first demo user (Aarav Sharma) if nothing stored, for an immediate seamless demo
+    // demo user default set krdiya agar storage khali h toh
     const stored = getItem(STORAGE_KEYS.CURRENT_USER, null);
     if (stored) return stored;
     return MOCK_USERS[0];

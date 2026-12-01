@@ -143,7 +143,7 @@ export const Register = () => {
         )}
 
         <form onSubmit={handleSubmit}>
-          {/* Full Name */}
+          {/* name */}
           <div className="form-group">
             <label className="form-label form-label-required">Full Name</label>
             <div style={{ position: 'relative' }}>
@@ -165,7 +165,7 @@ export const Register = () => {
             {errors.name && <span className="form-error">{errors.name}</span>}
           </div>
 
-          {/* College Email */}
+          {/* email */}
           <div className="form-group">
             <label className="form-label form-label-required">College Email Address</label>
             <div style={{ position: 'relative' }}>
@@ -187,7 +187,7 @@ export const Register = () => {
             {errors.email && <span className="form-error">{errors.email}</span>}
           </div>
 
-          {/* College & Department in 2 columns */}
+          {/* college & branch */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
             <div className="form-group">
               <label className="form-label form-label-required">College Name</label>
@@ -229,7 +229,7 @@ export const Register = () => {
             </div>
           </div>
 
-          {/* Semester & Phone */}
+          {/* sem & phone */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
             <div className="form-group">
               <label className="form-label form-label-required">Current Semester</label>
@@ -260,7 +260,7 @@ export const Register = () => {
             </div>
           </div>
 
-          {/* Password & Confirm */}
+          {/* password fields */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
             <div className="form-group">
               <label className="form-label form-label-required">Password</label>
@@ -337,7 +337,7 @@ export const Register = () => {
             </div>
           </div>
 
-          {/* Password strength meter */}
+          {/* password strength bar */}
           {formData.password && (
             <div style={{ marginBottom: '1.25rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginBottom: '0.25rem' }}>
@@ -357,7 +357,7 @@ export const Register = () => {
             </div>
           )}
 
-          {/* Submit */}
+          {/* register btn */}
           <button type="submit" className="btn btn-primary btn-full btn-lg" style={{ marginTop: '0.5rem', marginBottom: '1rem' }}>
             <span>Complete Registration</span>
             <ArrowRight size={18} />

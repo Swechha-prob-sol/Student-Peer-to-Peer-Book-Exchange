@@ -24,14 +24,14 @@ export const ExchangeTracking = () => {
   const { requests, advanceTrackingStep, addReview, startConversationWithUser } = useBooks();
   const navigate = useNavigate();
 
-  // Review Modal State
+  // modal state review ke liye
   const [reviewModal, setReviewModal] = useState({ isOpen: false, request: null });
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
 
   if (!currentUser) return null;
 
-  // Filter requests involving current user (accepted or completed or pending)
+  // sirf active ya completed reqs dikhao (rejected/cancelled skip)
   const activeTransactions = requests.filter(
     (r) =>
       (r.sellerId === currentUser.id || r.requesterId === currentUser.id) &&
@@ -50,7 +50,7 @@ export const ExchangeTracking = () => {
   const handleAdvance = (req, targetStep) => {
     advanceTrackingStep(req.id, targetStep);
     if (targetStep === 5) {
-      // Prompt for review
+      // review modal kholo last step pe
       setReviewModal({ isOpen: true, request: req });
     }
   };
@@ -121,7 +121,7 @@ export const ExchangeTracking = () => {
 
               return (
                 <div key={tx.id} className="card" style={{ padding: '2rem' }}>
-                  {/* Top Bar: Book Info & Status */}
+                  {/* book info header */}
                   <div
                     style={{
                       display: 'flex',
@@ -161,9 +161,9 @@ export const ExchangeTracking = () => {
                     </div>
                   </div>
 
-                  {/* Visual 5-Stage Timeline */}
+                  {/* 5 step progress bar */}
                   <div className="timeline">
-                    {/* Background Progress Fill */}
+                    {/* fill line */}
                     <div
                       className="timeline-progress-bar"
                       style={{
@@ -194,7 +194,7 @@ export const ExchangeTracking = () => {
                     })}
                   </div>
 
-                  {/* Next Step Action Helper Box */}
+                  {/* next action box */}
                   <div
                     style={{
                       marginTop: '1.5rem',
@@ -251,7 +251,7 @@ export const ExchangeTracking = () => {
         )}
       </main>
 
-      {/* Peer Review Submission Modal */}
+      {/* review modal */}
       {reviewModal.isOpen && (
         <Modal
           isOpen={reviewModal.isOpen}

@@ -60,7 +60,7 @@ export const FilterPanel = ({
         )}
       </div>
 
-      {/* Subject Filter */}
+      {/* subject dropdown */}
       <div className="form-group">
         <label className="form-label">Subject</label>
         <select
@@ -76,7 +76,7 @@ export const FilterPanel = ({
         </select>
       </div>
 
-      {/* Semester Filter */}
+      {/* semester filter */}
       <div className="form-group">
         <label className="form-label">Semester</label>
         <select
@@ -92,7 +92,7 @@ export const FilterPanel = ({
         </select>
       </div>
 
-      {/* Listing Type Filter */}
+      {/* sale or exchange radio */}
       <div className="form-group">
         <label className="form-label">Listing Type</label>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
@@ -122,7 +122,7 @@ export const FilterPanel = ({
         </div>
       </div>
 
-      {/* Condition Filter */}
+      {/* book condition */}
       <div className="form-group">
         <label className="form-label">Book Condition</label>
         <select
@@ -138,7 +138,7 @@ export const FilterPanel = ({
         </select>
       </div>
 
-      {/* Price Range Filter */}
+      {/* max price slider */}
       <div className="form-group" style={{ marginBottom: 0 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <label className="form-label">Max Price</label>

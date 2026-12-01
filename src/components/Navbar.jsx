@@ -21,7 +21,7 @@ export const Navbar = () => {
   return (
     <header className="navbar">
       <div className="container nav-container">
-        {/* Brand Logo */}
+        {/* logo */}
         <Link to="/" className="nav-brand" onClick={closeMenu}>
           <div className="nav-logo-icon">
             <BookOpen size={20} strokeWidth={2.5} />
@@ -29,7 +29,7 @@ export const Navbar = () => {
           <span>Book<span style={{ color: 'var(--secondary)' }}>Loop</span></span>
         </Link>
 
-        {/* Desktop Links */}
+        {/* desktop nav links */}
         <nav>
           <ul className="nav-links">
             <li>
@@ -55,7 +55,7 @@ export const Navbar = () => {
           </ul>
         </nav>
 
-        {/* Nav Actions */}
+        {/* right side buttons */}
         <div className="nav-actions">
           {isAuthenticated ? (
             <>
@@ -130,7 +130,7 @@ export const Navbar = () => {
             </>
           )}
 
-          {/* Mobile hamburger menu toggle */}
+          {/* hamburger btn mobile ke liye */}
           <button
             className="mobile-menu-btn"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -141,7 +141,7 @@ export const Navbar = () => {
         </div>
       </div>
 
-      {/* Mobile Drawer Menu */}
+      {/* mobile drawer */}
       {mobileMenuOpen && (
         <div className="mobile-nav-menu">
           <Link to="/" className="nav-link" onClick={closeMenu}>

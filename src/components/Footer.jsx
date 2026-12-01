@@ -7,7 +7,7 @@ export const Footer = () => {
     <footer className="footer">
       <div className="container">
         <div className="footer-grid">
-          {/* Brand Info */}
+          {/* brand column */}
           <div className="footer-brand">
             <Link to="/" className="footer-logo">
               <div className="nav-logo-icon">
@@ -34,7 +34,7 @@ export const Footer = () => {
             </div>
           </div>
 
-          {/* Quick Links */}
+          {/* nav links */}
           <div>
             <h4 className="footer-col-title">Quick Navigation</h4>
             <ul className="footer-links">
@@ -46,7 +46,7 @@ export const Footer = () => {
             </ul>
           </div>
 
-          {/* Top Subjects */}
+          {/* subjects */}
           <div>
             <h4 className="footer-col-title">Popular Subjects</h4>
             <ul className="footer-links">
@@ -58,7 +58,7 @@ export const Footer = () => {
             </ul>
           </div>
 
-          {/* College Community */}
+          {/* support links */}
           <div>
             <h4 className="footer-col-title">Student Support</h4>
             <ul className="footer-links">
@@ -71,7 +71,7 @@ export const Footer = () => {
           </div>
         </div>
 
-        {/* Footer Bottom */}
+        {/* bottom bar */}
         <div className="footer-bottom">
           <p>© {new Date().getFullYear()} BookLoop Platform. Engineered for College Academic Excellence.</p>
           <p style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>

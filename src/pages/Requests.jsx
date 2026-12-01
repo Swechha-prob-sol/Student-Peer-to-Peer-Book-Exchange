@@ -25,12 +25,12 @@ export const Requests = () => {
   const { requests, updateRequestStatus, cancelRequest, startConversationWithUser } = useBooks();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState('received'); // 'received' or 'sent'
+  const [activeTab, setActiveTab] = useState('received'); // received ya sent
   const [selectedRequestDetails, setSelectedRequestDetails] = useState(null);
 
   if (!currentUser) return null;
 
-  // Filter requests
+  // received aur sent split krlo
   const receivedRequests = requests.filter((r) => r.sellerId === currentUser.id);
   const sentRequests = requests.filter((r) => r.requesterId === currentUser.id);
 
@@ -73,7 +73,7 @@ export const Requests = () => {
           </div>
         </div>
 
-        {/* Tab Switcher */}
+        {/* tabs */}
         <div
           style={{
             display: 'flex',
@@ -145,7 +145,7 @@ export const Requests = () => {
           </button>
         </div>
 
-        {/* Requests List */}
+        {/* requests cards */}
         {displayedRequests.length === 0 ? (
           <div className="empty-state">
             <div className="empty-icon-wrap">
@@ -180,7 +180,7 @@ export const Requests = () => {
                   flexWrap: 'wrap'
                 }}
               >
-                {/* Book & Peer info */}
+                {/* book + user info */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', minWidth: '300px', flex: 1 }}>
                   <img
                     src={req.bookCover}
@@ -228,7 +228,7 @@ export const Requests = () => {
                   </div>
                 </div>
 
-                {/* Status / Tracking preview */}
+                {/* tracking stage */}
                 <div style={{ textAlign: 'right', minWidth: '120px' }}>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Timeline Stage</span>
                   <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--primary)' }}>
@@ -242,7 +242,7 @@ export const Requests = () => {
                   </Link>
                 </div>
 
-                {/* Action Buttons */}
+                {/* buttons */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <button
                     onClick={() => setSelectedRequestDetails(req)}
@@ -259,7 +259,7 @@ export const Requests = () => {
                     <MessageSquare size={16} /> Chat
                   </button>
 
-                  {/* Actions for Received Requests */}
+                  {/* seller accept/reject btns */}
                   {activeTab === 'received' && req.status === 'Pending' && (
                     <>
                       <button
@@ -278,7 +278,7 @@ export const Requests = () => {
                     </>
                   )}
 
-                  {/* Actions for Sent Requests */}
+                  {/* cancel req btn */}
                   {activeTab === 'sent' && req.status === 'Pending' && (
                     <button
                       onClick={() => handleCancel(req.id)}
@@ -294,7 +294,7 @@ export const Requests = () => {
         )}
       </main>
 
-      {/* Request Details Modal */}
+      {/* req details popup */}
       {selectedRequestDetails && (
         <Modal
           isOpen={!!selectedRequestDetails}

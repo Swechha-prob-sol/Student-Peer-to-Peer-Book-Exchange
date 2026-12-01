@@ -29,7 +29,7 @@ export const Home = () => {
     }
   };
 
-  // Quick subject shortcuts that students actually look for
+  // common subject tags homepage ke liye
   const quickTags = [
     { label: 'Data Structures & Algorithms', query: 'Data Structures and Algorithms' },
     { label: 'Operating Systems', query: 'Operating Systems' },
@@ -49,7 +49,7 @@ export const Home = () => {
 
   return (
     <div className="home-page">
-      {/* Campus Announcement Strip */}
+      {/* top announcement bar */}
       <div
         style={{
           backgroundColor: '#0f172a',
@@ -71,7 +71,7 @@ export const Home = () => {
         </div>
       </div>
 
-      {/* Hero Section */}
+      {/* main hero */}
       <section
         style={{
           backgroundColor: '#ffffff',
@@ -106,7 +106,7 @@ export const Home = () => {
               Don't pay bookstore MRP for textbooks you only need for one semester. Connect directly with seniors and batchmates, arrange a quick library or canteen handoff, and trade books for cash or 1-to-1 swaps.
             </p>
 
-            {/* Direct Search Bar */}
+            {/* search bar */}
             <form
               onSubmit={handleHeroSearch}
               style={{
@@ -140,7 +140,7 @@ export const Home = () => {
               </button>
             </form>
 
-            {/* Quick Subject Filter Pills */}
+            {/* popular subject pills */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
               <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>
                 Popular courses:
@@ -165,7 +165,7 @@ export const Home = () => {
               ))}
             </div>
 
-            {/* Actions */}
+            {/* cta buttons */}
             <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
               <Link to="/add-book" className="btn btn-secondary">
                 <PlusCircle size={15} />
@@ -180,7 +180,7 @@ export const Home = () => {
         </div>
       </section>
 
-      {/* 3. LIVE CAMPUS ACTIVITY TICKER */}
+      {/* campus activity strip */}
       <section style={{ backgroundColor: 'var(--bg-subtle)', borderBottom: '1px solid var(--border-light)', padding: '0.75rem 0' }}>
         <div className="container">
           <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
@@ -200,7 +200,7 @@ export const Home = () => {
         </div>
       </section>
 
-      {/* 4. RECENTLY LISTED BOOKS - DIRECTLY VISIBLE ON HOMEPAGE */}
+      {/* latest books grid */}
       <section className="section-padding">
         <div className="container">
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -236,7 +236,7 @@ export const Home = () => {
         </div>
       </section>
 
-      {/* 5. HOW IT WORKS (Compact 3-Step Walkthrough) */}
+      {/* how it works 3 steps */}
       <section id="how-it-works" className="section-padding" style={{ backgroundColor: '#ffffff', borderTop: '1px solid var(--border-light)', borderBottom: '1px solid var(--border-light)' }}>
         <div className="container">
           <div className="section-header" style={{ marginBottom: '1.5rem' }}>
@@ -284,7 +284,7 @@ export const Home = () => {
         </div>
       </section>
 
-      {/* 6. CAMPUS SAFETY & STUDENT TIPS */}
+      {/* safety guidelines box */}
       <section className="section-padding">
         <div className="container">
           <div

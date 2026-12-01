@@ -23,16 +23,16 @@ export const MyListings = () => {
   const { books, deleteBook, updateBookStatus } = useBooks();
   const navigate = useNavigate();
 
-  // Tab filter: 'All', 'Active', 'Pending', 'Sold', 'Exchanged', 'Draft'
+  // active tab filter
   const [statusFilter, setStatusFilter] = useState('All');
 
-  // Confirmation Modals State
+  // modal states
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, book: null });
   const [statusModal, setStatusModal] = useState({ isOpen: false, book: null, newStatus: '' });
 
   if (!currentUser) return null;
 
-  // Filter listings belonging to logged-in student
+  // sirf current user ki books
   const myListings = books.filter((b) => b.sellerId === currentUser.id);
 
   const filteredListings = myListings.filter((book) => {
@@ -73,7 +73,7 @@ export const MyListings = () => {
           </Link>
         </div>
 
-        {/* Filter Tabs */}
+        {/* status tabs */}
         <div
           style={{
             display: 'flex',
@@ -123,7 +123,7 @@ export const MyListings = () => {
           })}
         </div>
 
-        {/* Listings Table / Cards */}
+        {/* books list */}
         {filteredListings.length === 0 ? (
           <div className="empty-state">
             <div className="empty-icon-wrap">
@@ -154,7 +154,7 @@ export const MyListings = () => {
                   flexWrap: 'wrap'
                 }}
               >
-                {/* Left: Cover & Details */}
+                {/* cover + details */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', minWidth: '280px', flex: 1 }}>
                   <img
                     src={book.coverImage}
@@ -190,7 +190,7 @@ export const MyListings = () => {
                   </div>
                 </div>
 
-                {/* Middle: Price */}
+                {/* price */}
                 <div style={{ textAlign: 'right', minWidth: '100px' }}>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                     Value
@@ -200,7 +200,7 @@ export const MyListings = () => {
                   </div>
                 </div>
 
-                {/* Right: Actions */}
+                {/* action btns */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <Link
                     to={`/books/${book.id}`}
@@ -218,7 +218,7 @@ export const MyListings = () => {
                     <Edit size={15} /> Edit
                   </button>
 
-                  {/* Status Change Buttons */}
+                  {/* mark sold / exchanged */}
                   {book.status === 'Active' && (
                     <>
                       <button
@@ -266,7 +266,7 @@ export const MyListings = () => {
         )}
       </main>
 
-      {/* Delete Confirmation Modal */}
+      {/* delete confirm popup */}
       {deleteModal.isOpen && (
         <Modal
           isOpen={deleteModal.isOpen}
@@ -311,7 +311,7 @@ export const MyListings = () => {
         </Modal>
       )}
 
-      {/* Status Change Confirmation Modal */}
+      {/* status update confirm popup */}
       {statusModal.isOpen && (
         <Modal
           isOpen={statusModal.isOpen}

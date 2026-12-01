@@ -31,7 +31,7 @@ export const BookDetails = () => {
 
   const book = getBookById(id);
 
-  // Modals state
+  // buy / swap modals state
   const [showPurchaseModal, setShowPurchaseModal] = useState(false);
   const [purchaseNotes, setPurchaseNotes] = useState('');
 
@@ -54,17 +54,17 @@ export const BookDetails = () => {
   const inWishlist = isInWishlist(book.id);
   const isOwnListing = currentUser && currentUser.id === book.sellerId;
 
-  // Get current user's available books for exchange offer
+  // meri active books jo swap me offer kr skta hu
   const myAvailableBooks = books.filter(
     (b) => currentUser && b.sellerId === currentUser.id && b.status === 'Active' && b.id !== book.id
   );
 
-  // Related books from the same subject or category
+  // same subject/category wali similar books
   const relatedBooks = books
     .filter((b) => b.id !== book.id && (b.subject === book.subject || b.category === book.category))
     .slice(0, 3);
 
-  // Handle Purchase Request
+  // buy req submit
   const handlePurchaseSubmit = (e) => {
     e.preventDefault();
     if (!isAuthenticated) {
@@ -81,7 +81,7 @@ export const BookDetails = () => {
     navigate('/requests');
   };
 
-  // Handle Exchange Request
+  // swap req submit
   const handleExchangeSubmit = (e) => {
     e.preventDefault();
     if (!isAuthenticated) {
@@ -105,7 +105,7 @@ export const BookDetails = () => {
     navigate('/requests');
   };
 
-  // Handle Contact Seller
+  // seller se chat start krna h
   const handleContactSeller = () => {
     if (!isAuthenticated) {
       navigate('/login');
@@ -124,7 +124,7 @@ export const BookDetails = () => {
   return (
     <div className="book-details-page page-wrapper" style={{ padding: '1.5rem 0 3.5rem 0' }}>
       <div className="container">
-        {/* Back Link */}
+        {/* back button */}
         <div style={{ marginBottom: '1rem' }}>
           <button
             onClick={() => navigate(-1)}
@@ -136,7 +136,7 @@ export const BookDetails = () => {
           </button>
         </div>
 
-        {/* Main Grid: Left Cover + Right Info */}
+        {/* cover left side + details right side */}
         <div
           className="book-details-grid card"
           style={{
@@ -148,7 +148,7 @@ export const BookDetails = () => {
             overflow: 'hidden'
           }}
         >
-          {/* Left Column: Book Image & Quick Specs */}
+          {/* left col: image aur quick info */}
           <div>
             <div
               style={{
@@ -171,7 +171,7 @@ export const BookDetails = () => {
               </div>
             </div>
 
-            {/* Quick Specs Grid */}
+            {/* condition, sem, edition, isbn */}
             <div
               style={{
                 marginTop: '1rem',
@@ -203,7 +203,7 @@ export const BookDetails = () => {
             </div>
           </div>
 
-          {/* Right Column: Book Details & Actions */}
+          {/* right col: title, price, seller, buttons */}
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.5rem' }}>
               <span className="section-badge" style={{ marginBottom: 0 }}>
@@ -222,7 +222,7 @@ export const BookDetails = () => {
               Written by <strong>{book.author}</strong>
             </p>
 
-            {/* Price Box */}
+            {/* price / swap info */}
             <div
               style={{
                 display: 'flex',
@@ -254,7 +254,7 @@ export const BookDetails = () => {
               )}
             </div>
 
-            {/* Book Description */}
+            {/* book description */}
             <div style={{ marginBottom: '2rem' }}>
               <h3 style={{ fontSize: '1.1rem', marginBottom: '0.6rem' }}>Book Description & Annotations</h3>
               <p style={{ color: 'var(--text-main)', lineHeight: 1.7, fontSize: '0.95rem' }}>
@@ -262,7 +262,7 @@ export const BookDetails = () => {
               </p>
             </div>
 
-            {/* Seller Information Card */}
+            {/* seller card */}
             <div
               style={{
                 display: 'flex',
@@ -323,7 +323,7 @@ export const BookDetails = () => {
               </div>
             </div>
 
-            {/* Action Buttons Group */}
+            {/* buy / exchange / wishlist btns */}
             <div style={{ marginTop: 'auto', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
               {isOwnListing ? (
                 <div style={{ padding: '0.75rem 1rem', backgroundColor: 'var(--bg-subtle)', borderRadius: 'var(--radius-md)', width: '100%' }}>
@@ -337,7 +337,7 @@ export const BookDetails = () => {
                 </div>
               ) : (
                 <>
-                  {/* Buy Button */}
+                  {/* buy btn */}
                   {(book.listingType === 'For Sale' || book.listingType === 'Both') && (
                     <button
                       onClick={() => setShowPurchaseModal(true)}
@@ -349,7 +349,7 @@ export const BookDetails = () => {
                     </button>
                   )}
 
-                  {/* Exchange Button */}
+                  {/* exchange btn */}
                   {(book.listingType === 'For Exchange' || book.listingType === 'Both') && (
                     <button
                       onClick={() => setShowExchangeModal(true)}
@@ -361,7 +361,7 @@ export const BookDetails = () => {
                     </button>
                   )}
 
-                  {/* Wishlist Button */}
+                  {/* wishlist toggle */}
                   <button
                     onClick={() => toggleWishlist(book.id)}
                     className="btn btn-outline btn-lg"
@@ -380,7 +380,7 @@ export const BookDetails = () => {
           </div>
         </div>
 
-        {/* Related Books Section */}
+        {/* related books */}
         {relatedBooks.length > 0 && (
           <div style={{ marginTop: '4rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
@@ -410,7 +410,7 @@ export const BookDetails = () => {
         )}
       </div>
 
-      {/* Modal 1: Purchase Request Confirmation */}
+      {/* purchase modal */}
       {showPurchaseModal && (
         <Modal
           isOpen={showPurchaseModal}
@@ -460,7 +460,7 @@ export const BookDetails = () => {
         </Modal>
       )}
 
-      {/* Modal 2: Exchange Request with Book Selector */}
+      {/* exchange modal */}
       {showExchangeModal && (
         <Modal
           isOpen={showExchangeModal}
@@ -485,7 +485,7 @@ export const BookDetails = () => {
               </div>
             </div>
 
-            {/* Select own listed book */}
+            {/* dropdown to pick own book */}
             <div className="form-group">
               <label className="form-label form-label-required">Select a Book from Your Listings to Offer</label>
               {myAvailableBooks.length > 0 ? (

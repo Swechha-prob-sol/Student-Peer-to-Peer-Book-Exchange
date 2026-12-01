@@ -1,3 +1,4 @@
+// dummy books list frontend demo ke liye
 export const MOCK_BOOKS = [
   {
     id: 'book_1',
@@ -577,6 +578,7 @@ export const MOCK_BOOKS = [
   }
 ];
 
+// filter dropdown options
 export const SUBJECT_OPTIONS = [
   'All Subjects',
   'Data Structures and Algorithms',

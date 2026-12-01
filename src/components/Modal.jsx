@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 
+// reusable popup modal, esc press pe close hota h
 export const Modal = ({ isOpen, onClose, title, children, footer, maxWidth = '540px' }) => {
   useEffect(() => {
     const handleKeyDown = (e) => {

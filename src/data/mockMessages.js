@@ -1,3 +1,4 @@
+// sample chat threads messages page ke liye
 export const MOCK_MESSAGES = [
   {
     conversationId: 'conv_1_2',

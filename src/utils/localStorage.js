@@ -1,4 +1,4 @@
-// Safe localStorage utility helpers
+// localStorage read/write helpers
 
 export const STORAGE_KEYS = {
   USERS: 'bookloop_users',

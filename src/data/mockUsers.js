@@ -1,3 +1,4 @@
+// test student accounts (sabka pw password123 rakha h demo ke liye)
 export const MOCK_USERS = [
   {
     id: 'user_1',

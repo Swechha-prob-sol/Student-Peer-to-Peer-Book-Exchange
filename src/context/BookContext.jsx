@@ -11,32 +11,32 @@ const BookContext = createContext();
 export const BookProvider = ({ children }) => {
   const { currentUser } = useAuth();
 
-  // Books State
+  // books list
   const [books, setBooks] = useState(() => {
     return getItem(STORAGE_KEYS.BOOKS, MOCK_BOOKS);
   });
 
-  // Wishlist State (list of book IDs)
+  // saved book ids
   const [wishlist, setWishlist] = useState(() => {
     return getItem(STORAGE_KEYS.WISHLIST, ['book_1', 'book_3']);
   });
 
-  // Requests State
+  // requests list
   const [requests, setRequests] = useState(() => {
     return getItem(STORAGE_KEYS.REQUESTS, MOCK_REQUESTS);
   });
 
-  // Messages / Conversations State
+  // chat msgs
   const [conversations, setConversations] = useState(() => {
     return getItem(STORAGE_KEYS.MESSAGES, MOCK_MESSAGES);
   });
 
-  // Reviews State
+  // reviews list
   const [reviews, setReviews] = useState(() => {
     return getItem(STORAGE_KEYS.REVIEWS, MOCK_REVIEWS);
   });
 
-  // Toast Notification state
+  // toast popup state
   const [toast, setToast] = useState(null);
   const toastTimerRef = useRef(null);
 
@@ -57,7 +57,7 @@ export const BookProvider = ({ children }) => {
     setToast(null);
   };
 
-  // Sync with LocalStorage
+  // localStorage sync krte raho
   useEffect(() => {
     setItem(STORAGE_KEYS.BOOKS, books);
   }, [books]);
@@ -78,7 +78,7 @@ export const BookProvider = ({ children }) => {
     setItem(STORAGE_KEYS.REVIEWS, reviews);
   }, [reviews]);
 
-  // Book operations
+  // book CRUD functions
   const getBookById = (id) => {
     return books.find((b) => String(b.id) === String(id));
   };
@@ -109,7 +109,7 @@ export const BookProvider = ({ children }) => {
       sellerCollege: currentUser.college,
       sellerRating: currentUser.rating || 5.0,
       sellerReviewsCount: currentUser.reviewCount || 0,
-      status: bookData.status || 'Active', // Active or Draft
+      status: bookData.status || 'Active', // Active ya Draft
       dateListed: new Date().toISOString().split('T')[0],
       featured: false
     };
@@ -133,7 +133,7 @@ export const BookProvider = ({ children }) => {
 
   const deleteBook = (bookId) => {
     setBooks((prev) => prev.filter((b) => b.id !== bookId));
-    // Also remove from wishlist if present
+    // wishlist se bhi hata do agar ho toh
     setWishlist((prev) => prev.filter((id) => id !== bookId));
     showToast('Book listing deleted.', 'info');
   };
@@ -145,7 +145,7 @@ export const BookProvider = ({ children }) => {
     showToast(`Book status marked as ${status}.`, 'success');
   };
 
-  // Wishlist operations
+  // wishlist toggle krne ke liye
   const toggleWishlist = (bookId) => {
     if (wishlist.includes(bookId)) {
       setWishlist((prev) => prev.filter((id) => id !== bookId));
@@ -160,7 +160,7 @@ export const BookProvider = ({ children }) => {
     return wishlist.includes(bookId);
   };
 
-  // Request operations
+  // buy/exchange reqs functions
   const sendRequest = ({ bookId, requestType, offeredBookId = null, notes = '' }) => {
     if (!currentUser) {
       showToast('Please log in to send a request.', 'error');
@@ -204,7 +204,7 @@ export const BookProvider = ({ children }) => {
       offeredBookId,
       date: new Date().toISOString().split('T')[0],
       status: 'Pending',
-      trackingStep: 1, // 1: Request Sent
+      trackingStep: 1, // step 1 = sent
       notes: notes || `Interested in your ${targetBook.title}. Let me know!`
     };
 
@@ -219,8 +219,8 @@ export const BookProvider = ({ children }) => {
         if (req.id === requestId) {
           let step = newTrackingStep;
           if (!step) {
-            if (newStatus === 'Accepted') step = 2; // Request Accepted
-            else if (newStatus === 'Completed') step = 5; // Review Submitted / Completed
+            if (newStatus === 'Accepted') step = 2; // accepted
+            else if (newStatus === 'Completed') step = 5; // done
             else if (newStatus === 'Rejected') step = 1;
             else if (newStatus === 'Cancelled') step = 1;
             else step = req.trackingStep;
@@ -235,7 +235,7 @@ export const BookProvider = ({ children }) => {
       })
     );
 
-    // If accepted or completed, optionally update book status
+    // complete hone pe book sold/exchanged mark krdo
     if (newStatus === 'Completed') {
       const targetReq = requests.find((r) => r.id === requestId);
       if (targetReq) {
@@ -278,7 +278,7 @@ export const BookProvider = ({ children }) => {
     showToast('Request has been cancelled.', 'info');
   };
 
-  // Messaging operations
+  // chat / msgs helpers
   const sendMessage = (conversationId, text) => {
     if (!text.trim() || !currentUser) return;
 
@@ -312,7 +312,7 @@ export const BookProvider = ({ children }) => {
       return null;
     }
 
-    // Check if conversation already exists
+    // pehle se chat bani h toh wahi kholo
     const existing = conversations.find(
       (c) =>
         c.participants.includes(currentUser.id) &&
@@ -354,7 +354,7 @@ export const BookProvider = ({ children }) => {
     return newConvId;
   };
 
-  // Review operations
+  // seller review add krna
   const addReview = ({ sellerId, bookTitle, rating, comment }) => {
     if (!currentUser) return;
 

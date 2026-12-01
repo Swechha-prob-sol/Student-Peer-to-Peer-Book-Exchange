@@ -1,4 +1,4 @@
-// Form validation utility functions
+// form validation helpers
 
 export const validateEmail = (email) => {
   if (!email || !email.trim()) return 'Email address is required';
@@ -12,7 +12,7 @@ export const validateEmail = (email) => {
 export const validateCollegeEmail = (email) => {
   const basicErr = validateEmail(email);
   if (basicErr) return basicErr;
-  // Optional check if college email (e.g. .edu, .ac.in, or standard email)
+  // abhi koi strict clg domain check nhi lgaya h
   return null;
 };
 

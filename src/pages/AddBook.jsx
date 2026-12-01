@@ -47,7 +47,7 @@ export const AddBook = () => {
   const [errors, setErrors] = useState({});
   const [isEditMode, setIsEditMode] = useState(false);
 
-  // Populate the form once when opening in edit mode (?edit=bookId)
+  // edit mode me old data prefill krdo (?edit=bookId)
   useEffect(() => {
     if (!editId) return;
     const existing = getBookById(editId);
@@ -80,7 +80,7 @@ export const AddBook = () => {
     }
   };
 
-  // Image upload handling with instant FileReader preview
+  // file upload preview via FileReader
   const handleImageFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -93,7 +93,7 @@ export const AddBook = () => {
     }
   };
 
-  // Sample book covers helper for students who want a quick professional cover
+  // kuch preset cover pics agar photo nhi ho toh
   const presetCovers = [
     { label: 'Engineering/CS Navy', url: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80' },
     { label: 'Calculus/Science Green', url: 'https://images.unsplash.com/photo-1532012164546-f432f2e3777a?auto=format&fit=crop&w=600&q=80' },
@@ -150,7 +150,7 @@ export const AddBook = () => {
   return (
     <div className="add-book-page page-wrapper" style={{ padding: '2.5rem 0 5rem 0' }}>
       <div className="container" style={{ maxWidth: '820px' }}>
-        {/* Navigation Breadcrumb */}
+        {/* back button */}
         <div style={{ marginBottom: '1.5rem' }}>
           <button
             onClick={() => navigate(-1)}
@@ -176,7 +176,7 @@ export const AddBook = () => {
           </div>
 
           <form onSubmit={(e) => { e.preventDefault(); handleSave('Active'); }}>
-            {/* Title & Author */}
+            {/* title & author */}
             <div className="form-group">
               <label className="form-label form-label-required">Book Title</label>
               <input
@@ -217,7 +217,7 @@ export const AddBook = () => {
               </div>
             </div>
 
-            {/* Subject & Semester */}
+            {/* subject + sem */}
             <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '1.25rem' }}>
               <div className="form-group">
                 <label className="form-label form-label-required">Academic Subject</label>
@@ -252,7 +252,7 @@ export const AddBook = () => {
               </div>
             </div>
 
-            {/* Edition & Condition */}
+            {/* edition + conditon */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem' }}>
               <div className="form-group">
                 <label className="form-label form-label-required">Edition</label>
@@ -283,7 +283,7 @@ export const AddBook = () => {
               </div>
             </div>
 
-            {/* Listing Type Selector */}
+            {/* sale / exchange / both */}
             <div className="form-group">
               <label className="form-label form-label-required">Listing Type</label>
               <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
@@ -319,7 +319,7 @@ export const AddBook = () => {
               </div>
             </div>
 
-            {/* Conditional Price Field */}
+            {/* price field (sirf sale ya both me dikhega) */}
             {formData.listingType !== 'For Exchange' && (
               <div className="form-group">
                 <label className="form-label form-label-required">Price in Indian Rupees (₹)</label>
@@ -350,7 +350,7 @@ export const AddBook = () => {
               </div>
             )}
 
-            {/* Conditional Preferred Exchange Books Field */}
+            {/* preferred swap book */}
             {(formData.listingType === 'For Exchange' || formData.listingType === 'Both') && (
               <div className="form-group">
                 <label className="form-label form-label-required">Preferred Book(s) for Swap</label>
@@ -366,7 +366,7 @@ export const AddBook = () => {
               </div>
             )}
 
-            {/* Description */}
+            {/* description */}
             <div className="form-group">
               <label className="form-label form-label-required">Description & Notes</label>
               <textarea
@@ -380,7 +380,7 @@ export const AddBook = () => {
               {errors.description && <span className="form-error">{errors.description}</span>}
             </div>
 
-            {/* Cover Image Upload & Preview */}
+            {/* cover photo upload */}
             <div className="form-group" style={{ marginBottom: '2.5rem' }}>
               <label className="form-label">Book Cover Image</label>
               <div
@@ -391,7 +391,7 @@ export const AddBook = () => {
                   alignItems: 'start'
                 }}
               >
-                {/* Image Preview Box */}
+                {/* preview box */}
                 <div
                   style={{
                     width: '160px',
@@ -420,7 +420,7 @@ export const AddBook = () => {
                   )}
                 </div>
 
-                {/* Upload or Choose Presets */}
+                {/* upload or presets */}
                 <div>
                   <div style={{ marginBottom: '1rem' }}>
                     <label
@@ -465,7 +465,7 @@ export const AddBook = () => {
               </div>
             </div>
 
-            {/* Action Buttons: Publish, Draft, Cancel */}
+            {/* submit / draft / cancel btns */}
             <div
               style={{
                 display: 'flex',

@@ -83,7 +83,7 @@ export const Login = () => {
           boxShadow: 'var(--shadow-lg)'
         }}
       >
-        {/* Header */}
+        {/* header */}
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <div
             style={{
@@ -122,7 +122,7 @@ export const Login = () => {
           </div>
         )}
 
-        {/* Demo Fast Login Pills */}
+        {/* demo users quick fill */}
         <div
           style={{
             backgroundColor: 'var(--bg-subtle)',
@@ -151,7 +151,7 @@ export const Login = () => {
         </div>
 
         <form onSubmit={handleSubmit}>
-          {/* Email */}
+          {/* email input */}
           <div className="form-group">
             <label className="form-label form-label-required">College Email Address</label>
             <div style={{ position: 'relative' }}>
@@ -172,7 +172,7 @@ export const Login = () => {
             {errors.email && <span className="form-error">{errors.email}</span>}
           </div>
 
-          {/* Password */}
+          {/* password input */}
           <div className="form-group">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <label className="form-label form-label-required">Password</label>
@@ -218,7 +218,7 @@ export const Login = () => {
             {errors.password && <span className="form-error">{errors.password}</span>}
           </div>
 
-          {/* Remember Me */}
+          {/* remember me checkbox */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem' }}>
             <input
               type="checkbox"
@@ -232,13 +232,13 @@ export const Login = () => {
             </label>
           </div>
 
-          {/* Submit */}
+          {/* submit btn */}
           <button type="submit" className="btn btn-primary btn-full btn-lg" style={{ marginBottom: '1rem' }}>
             <span>Sign In</span>
             <ArrowRight size={18} />
           </button>
 
-          {/* Google Sign-in Mock */}
+          {/* fake google login btn */}
           <button
             type="button"
             onClick={() => {
@@ -278,7 +278,7 @@ export const Login = () => {
         </div>
       </div>
 
-      {/* Forgot Password Modal */}
+      {/* reset password modal */}
       {showForgotModal && (
         <div className="modal-overlay" onClick={() => setShowForgotModal(false)}>
           <div className="modal-container" onClick={(e) => e.stopPropagation()}>

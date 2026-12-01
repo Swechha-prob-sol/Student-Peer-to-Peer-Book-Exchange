@@ -1,3 +1,4 @@
+// demo buy aur swap requests
 export const MOCK_REQUESTS = [
   {
     id: 'req_101',
@@ -17,7 +18,7 @@ export const MOCK_REQUESTS = [
     offeredBookId: 'book_6',
     date: '2026-11-12',
     status: 'Pending',
-    trackingStep: 1, // 1: Request Sent, 2: Request Accepted, 3: Contact Established, 4: Exchange Completed, 5: Review Submitted
+    trackingStep: 1, // steps: 1 sent, 2 accepted, 3 contact, 4 done, 5 review
     notes: 'Hi Aarav, I would love to exchange my Bishop ML book for your AI Russell & Norvig copy! Can meet at library or ship via campus post.'
   },
   {
@@ -38,7 +39,7 @@ export const MOCK_REQUESTS = [
     offeredBookId: null,
     date: '2026-11-10',
     status: 'Accepted',
-    trackingStep: 3, // Contact Established
+    trackingStep: 3, // contact ho gaya
     notes: 'Need this for our 3rd semester Java OOPs practicals. Can pay UPI right away.'
   },
   {
@@ -59,7 +60,7 @@ export const MOCK_REQUESTS = [
     offeredBookId: null,
     date: '2026-11-08',
     status: 'Completed',
-    trackingStep: 5, // Review Submitted
+    trackingStep: 5, // review done
     notes: 'Thank you for the quick handoff near hostel 4! Book was in mint condition.'
   },
   {
@@ -80,7 +81,7 @@ export const MOCK_REQUESTS = [
     offeredBookId: 'book_16',
     date: '2026-11-11',
     status: 'Accepted',
-    trackingStep: 3, // Contact Established
+    trackingStep: 3, // contact ho gaya
     notes: 'Hi Priya, I offered Deep Learning in exchange for your CLRS 3rd Edition.'
   },
   {
@@ -101,7 +102,7 @@ export const MOCK_REQUESTS = [
     offeredBookId: null,
     date: '2026-11-13',
     status: 'Pending',
-    trackingStep: 1, // Request Sent
+    trackingStep: 1, // req bheja h abhi
     notes: 'Sent purchase inquiry for DBMS Korth 7th Edition.'
   }
 ];

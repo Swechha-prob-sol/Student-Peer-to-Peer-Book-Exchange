@@ -18,9 +18,9 @@ export const MyReviews = () => {
   const { currentUser } = useAuth();
   const { reviews, addReview } = useBooks();
 
-  const [activeTab, setActiveTab] = useState('received'); // 'received' or 'submitted'
+  const [activeTab, setActiveTab] = useState('received'); // received or submitted
 
-  // Submit new review modal
+  // modal state for new review
   const [showModal, setShowModal] = useState(false);
   const [newSellerName, setNewSellerName] = useState('Priya Patel');
   const [newBookTitle, setNewBookTitle] = useState('Introduction to Algorithms (CLRS)');
@@ -29,13 +29,13 @@ export const MyReviews = () => {
 
   if (!currentUser) return null;
 
-  // Filter reviews
+  // split received vs given reviews
   const receivedReviews = reviews.filter((r) => r.sellerId === currentUser.id);
   const submittedReviews = reviews.filter((r) => r.reviewerId === currentUser.id);
 
   const displayedReviews = activeTab === 'received' ? receivedReviews : submittedReviews;
 
-  // Compute average rating
+  // avg rating calc
   const avgRating = receivedReviews.length > 0
     ? (receivedReviews.reduce((acc, r) => acc + r.rating, 0) / receivedReviews.length).toFixed(1)
     : '5.0';
@@ -45,7 +45,7 @@ export const MyReviews = () => {
     if (!newComment.trim()) return;
 
     addReview({
-      sellerId: 'user_2', // demo target seller
+      sellerId: 'user_2', // priya demo seller
       bookTitle: newBookTitle,
       rating: newRating,
       comment: newComment
@@ -74,7 +74,7 @@ export const MyReviews = () => {
           </button>
         </div>
 
-        {/* Reputation Summary Card */}
+        {/* overall rating box */}
         <div
           className="card"
           style={{
@@ -134,7 +134,7 @@ export const MyReviews = () => {
           </div>
         </div>
 
-        {/* Tab Controls */}
+        {/* tabs */}
         <div
           style={{
             display: 'flex',
@@ -184,7 +184,7 @@ export const MyReviews = () => {
           </button>
         </div>
 
-        {/* Reviews Listing */}
+        {/* reviews list */}
         {displayedReviews.length === 0 ? (
           <div className="empty-state">
             <div className="empty-icon-wrap" style={{ backgroundColor: '#fef3c7', color: '#b45309' }}>
@@ -256,7 +256,7 @@ export const MyReviews = () => {
         )}
       </main>
 
-      {/* Write a Review Modal */}
+      {/* add review popup */}
       {showModal && (
         <Modal
           isOpen={showModal}

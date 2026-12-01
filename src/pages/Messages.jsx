@@ -63,7 +63,7 @@ export const Messages = () => {
             boxShadow: 'var(--shadow-md)'
           }}
         >
-          {/* Left Panel: Conversation List */}
+          {/* left chat list */}
           <div
             className={`chat-sidebar ${showMobileChat ? 'hidden-mobile' : ''}`}
             style={{
@@ -73,7 +73,7 @@ export const Messages = () => {
               backgroundColor: '#ffffff'
             }}
           >
-            {/* Search Header */}
+            {/* search chats */}
             <div style={{ padding: '1.25rem', borderBottom: '1px solid var(--border-light)' }}>
               <h3 style={{ fontSize: '1.15rem', marginBottom: '0.85rem' }}>Messages</h3>
               <div style={{ position: 'relative' }}>
@@ -93,7 +93,7 @@ export const Messages = () => {
               </div>
             </div>
 
-            {/* Conversation List */}
+            {/* chats list */}
             <div style={{ flex: 1, overflowY: 'auto' }}>
               {filteredConversations.length === 0 ? (
                 <div style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
@@ -174,7 +174,7 @@ export const Messages = () => {
             </div>
           </div>
 
-          {/* Right Panel: Chat Thread Window */}
+          {/* right chat box */}
           <div
             className={`chat-window ${!showMobileChat ? 'hidden-mobile' : ''}`}
             style={{
@@ -185,7 +185,7 @@ export const Messages = () => {
           >
             {selectedConv ? (
               <>
-                {/* Chat Header */}
+                {/* chat header */}
                 <div
                   style={{
                     padding: '1rem 1.5rem',
@@ -230,7 +230,7 @@ export const Messages = () => {
                   </span>
                 </div>
 
-                {/* Messages Body */}
+                {/* messages */}
                 <div
                   style={{
                     flex: 1,
@@ -280,7 +280,7 @@ export const Messages = () => {
                   <div ref={messagesEndRef} />
                 </div>
 
-                {/* Chat Input Bar */}
+                {/* send msg form */}
                 <form
                   onSubmit={handleSend}
                   style={{

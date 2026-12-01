@@ -23,7 +23,7 @@ export const SellerProfile = () => {
   const { users, currentUser } = useAuth();
   const { books, reviews, startConversationWithUser } = useBooks();
 
-  // Find user
+  // seller details dhundo ya fallback use kro
   const seller = users.find((u) => u.id === id) || {
     id,
     name: 'Student Seller',
@@ -39,10 +39,10 @@ export const SellerProfile = () => {
     joinedDate: 'August 2025'
   };
 
-  // Seller's books
+  // seller ki active books
   const sellerBooks = books.filter((b) => b.sellerId === seller.id && b.status === 'Active');
 
-  // Reviews for this seller
+  // seller ke reviews
   const sellerReviews = reviews.filter((r) => r.sellerId === seller.id);
 
   const handleMessage = () => {
@@ -53,7 +53,7 @@ export const SellerProfile = () => {
   return (
     <div className="seller-profile-page page-wrapper" style={{ padding: '2.5rem 0 5rem 0' }}>
       <div className="container">
-        {/* Back Link */}
+        {/* back btn */}
         <div style={{ marginBottom: '1.5rem' }}>
           <button
             onClick={() => navigate(-1)}
@@ -65,7 +65,7 @@ export const SellerProfile = () => {
           </button>
         </div>
 
-        {/* Profile Header Banner Card */}
+        {/* top seller header card */}
         <div
           className="card"
           style={{
@@ -83,7 +83,7 @@ export const SellerProfile = () => {
               gap: '2rem'
             }}
           >
-            {/* Left: Avatar & Bio */}
+            {/* avatar aur bio */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '1.75rem', flex: 1, minWidth: '300px' }}>
               <img
                 src={seller.avatar}
@@ -135,7 +135,7 @@ export const SellerProfile = () => {
               </div>
             </div>
 
-            {/* Right: Quick Stats & Chat CTA */}
+            {/* stats + message btn */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'flex-end' }}>
               <div style={{ display: 'flex', gap: '1.5rem', textAlign: 'center' }}>
                 <div style={{ padding: '0.75rem 1.25rem', backgroundColor: '#ffffff', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-light)' }}>
@@ -162,7 +162,7 @@ export const SellerProfile = () => {
           </div>
         </div>
 
-        {/* Section 1: Active Listings by this seller */}
+        {/* seller active books */}
         <div style={{ marginBottom: '4rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
             <div>
@@ -194,7 +194,7 @@ export const SellerProfile = () => {
           )}
         </div>
 
-        {/* Section 2: Previous Peer Reviews */}
+        {/* reviews list */}
         <div>
           <h2 style={{ fontSize: '1.5rem', marginBottom: '1.5rem' }}>Student Reviews & Feedback</h2>
           {sellerReviews.length === 0 ? (

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Star } from 'lucide-react';
 
+// star rating dikhane aur click krne ke liye
 export const RatingStars = ({ rating = 5, max = 5, size = 16, interactive = false, onRate = null }) => {
   const stars = [];
 

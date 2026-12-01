@@ -4,7 +4,7 @@ import { BookOpen } from 'lucide-react';
 export const BookCover = ({ src, alt, className = '', height = '240px', subject = 'Academic' }) => {
   const [hasError, setHasError] = useState(false);
 
-  // Derive gradient color from subject
+  // subject ke hisab se bg gradient choose krta h
   const getSubjectGradient = (subj = '') => {
     const s = subj.toLowerCase();
     if (s.includes('algorithm') || s.includes('data structure')) {

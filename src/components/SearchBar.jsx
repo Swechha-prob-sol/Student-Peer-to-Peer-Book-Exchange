@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search, X } from 'lucide-react';
 
+// search input bar with clear btn
 export const SearchBar = ({ value, onChange, onClear, placeholder = 'Search by book title, author, or subject...', onSubmit }) => {
   const handleSubmit = (e) => {
     e.preventDefault();

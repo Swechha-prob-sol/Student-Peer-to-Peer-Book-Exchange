@@ -27,31 +27,31 @@ export const Dashboard = () => {
 
   if (!currentUser) return null;
 
-  // Filter listings by current user
+  // meri books
   const myListings = books.filter((b) => b.sellerId === currentUser.id);
   const activeListings = myListings.filter((b) => b.status === 'Active');
 
-  // Filter requests involving current user
+  // mujhse related requests
   const userRequests = requests.filter(
     (r) => r.sellerId === currentUser.id || r.requesterId === currentUser.id
   );
   const pendingRequests = userRequests.filter((r) => r.status === 'Pending');
   const completedTransactions = userRequests.filter((r) => r.status === 'Completed');
 
-  // Recent requests (top 3)
+  // top 3 recent reqs
   const recentRequests = userRequests.slice(0, 3);
 
-  // Community recently added books
+  // latest community books
   const communityRecent = books.slice(0, 3);
 
   return (
     <div className="dashboard-layout">
-      {/* Sidebar */}
+      {/* sidebar */}
       <Sidebar />
 
-      {/* Main Dashboard Area */}
+      {/* main content */}
       <main className="dashboard-content">
-        {/* Welcome Header */}
+        {/* header */}
         <div className="dashboard-header">
           <div>
             <span className="section-badge" style={{ marginBottom: '0.25rem' }}>
@@ -77,9 +77,9 @@ export const Dashboard = () => {
           </div>
         </div>
 
-        {/* 1. Statistics Cards Grid */}
+        {/* stats cards */}
         <div className="stats-grid">
-          {/* Stat 1: Total Listed Books */}
+          {/* total listed */}
           <div className="stat-card">
             <div className="stat-icon-wrap" style={{ backgroundColor: 'var(--primary-light)', color: 'var(--primary)' }}>
               <BookOpen size={24} />
@@ -90,7 +90,7 @@ export const Dashboard = () => {
             </div>
           </div>
 
-          {/* Stat 2: Active Listings */}
+          {/* active */}
           <div className="stat-card">
             <div className="stat-icon-wrap" style={{ backgroundColor: 'var(--secondary-light)', color: 'var(--secondary)' }}>
               <TrendingUp size={24} />
@@ -101,7 +101,7 @@ export const Dashboard = () => {
             </div>
           </div>
 
-          {/* Stat 3: Pending Requests */}
+          {/* pending reqs */}
           <div className="stat-card">
             <div className="stat-icon-wrap" style={{ backgroundColor: 'var(--warning-bg)', color: 'var(--warning)' }}>
               <Clock size={24} />
@@ -112,7 +112,7 @@ export const Dashboard = () => {
             </div>
           </div>
 
-          {/* Stat 4: Completed Transactions */}
+          {/* completed */}
           <div className="stat-card">
             <div className="stat-icon-wrap" style={{ backgroundColor: 'var(--success-bg)', color: 'var(--success)' }}>
               <CheckCircle2 size={24} />
@@ -124,9 +124,9 @@ export const Dashboard = () => {
           </div>
         </div>
 
-        {/* 2. Middle Row: Recent Requests & Activity Summary */}
+        {/* middle row: recent reqs + tips */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.75rem', marginBottom: '2.5rem' }}>
-          {/* Recent Requests Card */}
+          {/* recent requests card */}
           <div className="card" style={{ padding: '1.5rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
               <h3 style={{ fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -182,7 +182,7 @@ export const Dashboard = () => {
             )}
           </div>
 
-          {/* Quick Actions & Tips Card */}
+          {/* tips card */}
           <div className="card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column' }}>
             <h3 style={{ fontSize: '1.15rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <Award size={18} color="var(--secondary)" />
@@ -216,7 +216,7 @@ export const Dashboard = () => {
           </div>
         </div>
 
-        {/* 3. My Active Listings Section */}
+        {/* my active books */}
         <div style={{ marginBottom: '3rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
             <h3 style={{ fontSize: '1.3rem' }}>My Active Listings ({activeListings.length})</h3>
@@ -249,7 +249,7 @@ export const Dashboard = () => {
           )}
         </div>
 
-        {/* 4. Recently Added on Campus */}
+        {/* recent campus books */}
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
             <h3 style={{ fontSize: '1.3rem' }}>Explore Books From Peers</h3>

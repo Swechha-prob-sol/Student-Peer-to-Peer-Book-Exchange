@@ -101,7 +101,7 @@ export const ProfileSettings = () => {
 
         <div className="card" style={{ padding: '2.5rem', maxWidth: '750px' }}>
           <form onSubmit={handleSubmit}>
-            {/* Avatar Section */}
+            {/* profile photo */}
             <div
               style={{
                 display: 'flex',
@@ -189,7 +189,7 @@ export const ProfileSettings = () => {
               </div>
             </div>
 
-            {/* Full Name & Email */}
+            {/* name & email */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
               <div className="form-group">
                 <label className="form-label form-label-required">Full Name</label>
@@ -224,7 +224,7 @@ export const ProfileSettings = () => {
               </div>
             </div>
 
-            {/* College & Department */}
+            {/* college + dept */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
               <div className="form-group">
                 <label className="form-label form-label-required">College / University</label>
@@ -261,7 +261,7 @@ export const ProfileSettings = () => {
               </div>
             </div>
 
-            {/* Semester & Phone */}
+            {/* sem + phone */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
               <div className="form-group">
                 <label className="form-label form-label-required">Current Semester</label>
@@ -296,7 +296,7 @@ export const ProfileSettings = () => {
               </div>
             </div>
 
-            {/* Short Bio */}
+            {/* bio */}
             <div className="form-group">
               <label className="form-label">Student Bio</label>
               <textarea
@@ -309,7 +309,7 @@ export const ProfileSettings = () => {
               />
             </div>
 
-            {/* Action Buttons */}
+            {/* save / cancel btns */}
             <div
               style={{
                 display: 'flex',
