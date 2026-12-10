@@ -29,6 +29,8 @@ public class DummyData {
         populateBooks(store);
         populateRequests(store);
         populateRatings(store);
+        populateWishlists(store);
+        populateMessages(store);
 
         isInitialized = true;
     }
@@ -41,6 +43,8 @@ public class DummyData {
         populateBooks(store);
         populateRequests(store);
         populateRatings(store);
+        populateWishlists(store);
+        populateMessages(store);
         isInitialized = true;
         store.logActivity("System reset to baseline dummy dataset successfully.");
     }
@@ -384,6 +388,31 @@ public class DummyData {
         store.addRating(new Rating(
                 "REV405", "STU104", "STU106", "Sneha Reddy", 5.0,
                 "Prompt responses and very polite exchange. Both of us saved a lot of money on college texts.", "2026-10-18"
+        ));
+    }
+
+    private static void populateWishlists(DataStore store) {
+        store.addToWishlist("STU101", "BK201");
+        store.addToWishlist("STU101", "BK203");
+        store.addToWishlist("STU102", "BK205");
+        store.addToWishlist("STU104", "BK210");
+    }
+
+    private static void populateMessages(DataStore store) {
+        store.addMessage(new Message(
+                "MSG501", "STU104", "STU101", "BK205",
+                "Hi Aarav, is the Russell & Norvig AI book still available for exchange near the library?",
+                "2026-11-12 14:20", false
+        ));
+        store.addMessage(new Message(
+                "MSG502", "STU103", "STU101", "BK210",
+                "Can we meet outside the CSE department around 4 PM today for the Java book?",
+                "2026-11-11 11:05", true
+        ));
+        store.addMessage(new Message(
+                "MSG503", "STU101", "STU103", "BK210",
+                "Sure Rohan, 4 PM outside the CSE block works for me!",
+                "2026-11-11 11:18", false
         ));
     }
 }

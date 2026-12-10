@@ -6,9 +6,10 @@ import com.bookloop.util.StringUtils;
 
 import java.io.*;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 
-// file reading writing yaha se hota h (csv files, metadata, aur txt report)
 public class FileStorageManager {
 
     private static final String DATA_DIR = "data";
@@ -16,6 +17,8 @@ public class FileStorageManager {
     private static final String BOOKS_FILE = DATA_DIR + File.separator + "books.csv";
     private static final String REQUESTS_FILE = DATA_DIR + File.separator + "requests.csv";
     private static final String RATINGS_FILE = DATA_DIR + File.separator + "ratings.csv";
+    private static final String WISHLIST_FILE = DATA_DIR + File.separator + "wishlist.csv";
+    private static final String MESSAGES_FILE = DATA_DIR + File.separator + "messages.csv";
     private static final String METADATA_FILE = DATA_DIR + File.separator + "metadata.dat";
 
     // data folder nhi ho toh create krdo
@@ -143,6 +146,44 @@ public class FileStorageManager {
                         String.valueOf(r.getRating()),
                         r.getComment(),
                         r.getDate()
+                ));
+                writer.newLine();
+            }
+            writer.flush();
+        }
+    }
+
+    public static void saveWishlists(Map<String, LinkedHashSet<String>> wishlists) throws IOException {
+        ensureDataDirectory();
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(WISHLIST_FILE))) {
+            writer.write("studentId,bookId");
+            writer.newLine();
+
+            for (Map.Entry<String, LinkedHashSet<String>> entry : wishlists.entrySet()) {
+                for (String bookId : entry.getValue()) {
+                    writer.write(StringUtils.buildCSVLine(entry.getKey(), bookId));
+                    writer.newLine();
+                }
+            }
+            writer.flush();
+        }
+    }
+
+    public static void saveMessages(List<Message> messages) throws IOException {
+        ensureDataDirectory();
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(MESSAGES_FILE))) {
+            writer.write("id,senderId,receiverId,bookId,text,timestamp,read");
+            writer.newLine();
+
+            for (Message m : messages) {
+                writer.write(StringUtils.buildCSVLine(
+                        m.getId(),
+                        m.getSenderId(),
+                        m.getReceiverId(),
+                        m.getBookId(),
+                        m.getText(),
+                        m.getTimestamp(),
+                        String.valueOf(m.isRead())
                 ));
                 writer.newLine();
             }
@@ -450,8 +491,65 @@ public class FileStorageManager {
     }
 
     // saare saved data files delete krdo reset ke time
+    public static Map<String, LinkedHashSet<String>> loadWishlists() throws IOException {
+        Map<String, LinkedHashSet<String>> wishlists = new java.util.HashMap<>();
+        File file = new File(WISHLIST_FILE);
+        if (!file.exists()) return wishlists;
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+            String header = reader.readLine();
+            if (header == null) return wishlists;
+
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.trim().isEmpty()) continue;
+                String[] f = StringUtils.parseCSVLine(line);
+                if (f.length >= 2) {
+                    String studentId = f[0].trim();
+                    String bookId = f[1].trim();
+                    if (!studentId.isEmpty() && !bookId.isEmpty()) {
+                        wishlists.computeIfAbsent(studentId, k -> new LinkedHashSet<>()).add(bookId);
+                    }
+                }
+            }
+        }
+        return wishlists;
+    }
+
+    public static List<Message> loadMessages() throws IOException {
+        List<Message> messages = new ArrayList<>();
+        File file = new File(MESSAGES_FILE);
+        if (!file.exists()) return messages;
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+            String header = reader.readLine();
+            if (header == null) return messages;
+
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.trim().isEmpty()) continue;
+                String[] f = StringUtils.parseCSVLine(line);
+                if (f.length >= 7) {
+                    messages.add(new Message(
+                            f[0].trim(),
+                            f[1].trim(),
+                            f[2].trim(),
+                            f[3].trim(),
+                            f[4].trim(),
+                            f[5].trim(),
+                            Boolean.parseBoolean(f[6].trim())
+                    ));
+                }
+            }
+        }
+        return messages;
+    }
+
     public static void deleteAllDataFiles() {
-        String[] files = {STUDENTS_FILE, BOOKS_FILE, REQUESTS_FILE, RATINGS_FILE, METADATA_FILE};
+        String[] files = {
+                STUDENTS_FILE, BOOKS_FILE, REQUESTS_FILE, RATINGS_FILE,
+                WISHLIST_FILE, MESSAGES_FILE, METADATA_FILE
+        };
         for (String filePath : files) {
             File file = new File(filePath);
             if (file.exists()) {

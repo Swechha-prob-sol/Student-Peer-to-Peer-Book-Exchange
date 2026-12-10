@@ -44,4 +44,23 @@ public class StudentService {
     public List<Student> getAllStudents() {
         return store.getAllStudents();
     }
+
+    public Student updateStudentProfile(String studentId, String college, String department,
+                                        int semester, String phone) {
+        Student student = store.getStudent(studentId);
+        if (student == null) {
+            throw new IllegalArgumentException("Student not found: " + studentId);
+        }
+        ValidationUtil.validateCollege(college);
+        ValidationUtil.validateDepartment(department);
+        ValidationUtil.validateSemester(semester);
+        ValidationUtil.validatePhone(phone);
+
+        student.setCollege(college);
+        student.setDepartment(department);
+        student.setSemester(semester);
+        student.setPhone(phone.trim());
+        store.logActivity("Updated profile for student " + student.getName() + " (" + student.getId() + ")");
+        return student;
+    }
 }

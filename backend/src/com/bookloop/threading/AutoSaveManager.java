@@ -37,6 +37,8 @@ public class AutoSaveManager extends Thread {
                     FileStorageManager.saveBooks(dataStore.getAllBooks());
                     FileStorageManager.saveRequests(dataStore.getAllRequests());
                     FileStorageManager.saveRatings(dataStore.getAllRatings());
+                    FileStorageManager.saveWishlists(dataStore.getAllWishlists());
+                    FileStorageManager.saveMessages(dataStore.getAllMessages());
                 }
 
             } catch (InterruptedException e) {

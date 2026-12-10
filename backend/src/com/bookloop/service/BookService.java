@@ -13,11 +13,34 @@ import com.bookloop.util.ValidationUtil;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedList;
 import java.util.List;
+import java.util.ListIterator;
+import java.util.Map;
 
-// handles book catalog ops - add, search, sort, update, delete
+// Handles book catalog operations: add, search, sort, update, undo, paging, and delete.
 public class BookService {
+    private static class BookSnapshot {
+        final String title;
+        final String author;
+        final double price;
+        final Condition condition;
+        final ListingType listingType;
+        final String status;
+
+        BookSnapshot(Book book) {
+            this.title = book.getTitle();
+            this.author = book.getAuthor();
+            this.price = book.getPrice();
+            this.condition = book.getCondition();
+            this.listingType = book.getListingType();
+            this.status = book.getStatus();
+        }
+    }
+
     private final DataStore store;
+    private final Map<String, LinkedList<BookSnapshot>> editHistoryByBook = new HashMap<>();
     private static int nextBookIdNum = 225;
 
     public BookService(DataStore store) {
@@ -165,6 +188,9 @@ public class BookService {
         Book book = store.getBook(bookId);
         if (book == null) return false;
 
+        editHistoryByBook.computeIfAbsent(book.getId(), k -> new LinkedList<>())
+                .push(new BookSnapshot(book));
+
         if (newTitle != null && !newTitle.trim().isEmpty()) book.setTitle(newTitle);
         if (newAuthor != null && !newAuthor.trim().isEmpty()) book.setAuthor(newAuthor);
         if (newPrice >= 0) book.setPrice(newPrice);
@@ -173,6 +199,54 @@ public class BookService {
         if (newStatus != null && !newStatus.trim().isEmpty()) book.setStatus(newStatus);
 
         return store.updateBook(book);
+    }
+
+    public boolean undoLastBookUpdate(String bookId, String studentId) {
+        Book book = store.getBook(bookId);
+        if (book == null) return false;
+        if (!book.getSellerId().equalsIgnoreCase(studentId)) {
+            throw new SecurityException("Unauthorized: You can only undo edits on books that you listed.");
+        }
+        LinkedList<BookSnapshot> stack = editHistoryByBook.get(book.getId());
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        BookSnapshot prev = stack.pop();
+        book.setTitle(prev.title);
+        book.setAuthor(prev.author);
+        book.setPrice(prev.price);
+        book.setCondition(prev.condition);
+        book.setListingType(prev.listingType);
+        book.setStatus(prev.status);
+        store.logActivity("Reverted last update for book [" + book.getId() + "]");
+        return store.updateBook(book);
+    }
+
+    public ListIterator<Book> getCatalogListIterator() {
+        return getAvailableBooks().listIterator();
+    }
+
+    public ListIterator<Book> getCatalogListIterator(List<Book> books) {
+        return new ArrayList<>(books).listIterator();
+    }
+
+    public void recordRecentlyViewed(String studentId, String bookId) {
+        if (studentId == null || bookId == null) return;
+        if (store.getBook(bookId) != null) {
+            store.recordRecentlyViewed(studentId, bookId);
+        }
+    }
+
+    public List<Book> getRecentlyViewedBooks(String studentId) {
+        List<String> ids = store.getRecentlyViewedBookIds(studentId);
+        List<Book> books = new ArrayList<>();
+        for (String id : ids) {
+            Book b = store.getBook(id);
+            if (b != null) {
+                books.add(b);
+            }
+        }
+        return books;
     }
 
     public boolean deleteBook(String bookId, String studentId) {

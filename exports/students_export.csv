@@ -1,6 +1,5 @@
 Student_ID,Full_Name,College_Email,Phone,Joined_Date,College,Department,Semester,Rating,Review_Count,Books_Sold,Books_Exchanged
-STU110,Riya Sen,riya.sen@nitw.ac.in,+91 98123 11111,2026-12-01,NIT Warangal,CSE,4,5.00,0,0,0
-STU102,Priya Patel,priya.patel@bits.ac.in,+91 98123 45678,2025-09-01,BITS Pilani,Information Technology,4,4.80,16,9,5
+STU102,Priya Patel,priya.patel@bits.ac.in,+91 98123 45678,2025-09-01,BITS Pilani,Information Technology,4,4.80,15,9,5
 STU101,Aarav Sharma,aarav.sharma@dtu.ac.in,+91 98765 43210,2025-08-15,Delhi Technological University (DTU),Computer Science and Engineering,5,4.90,20,12,6
 STU104,Ananya Iyer,ananya.iyer@vit.ac.in,+91 97654 32109,2025-10-10,VIT Vellore,Data Science & Artificial Intelligence,3,5.00,17,11,5
 STU103,Rohan Verma,rohan.v@iitb.ac.in,+91 98345 67890,2025-07-20,IIT Bombay,Electrical Engineering,6,4.70,12,8,3

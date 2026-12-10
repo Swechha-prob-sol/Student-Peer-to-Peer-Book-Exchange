@@ -1,7 +1,9 @@
 package com.bookloop.service;
 
 import com.bookloop.data.DataStore;
+import com.bookloop.model.ExchangeRequest;
 import com.bookloop.model.Rating;
+import com.bookloop.model.RequestStatus;
 import com.bookloop.model.Student;
 import com.bookloop.util.ValidationUtil;
 import java.time.LocalDate;
@@ -39,6 +41,21 @@ public class RatingService {
                 reviewer.getName(), score, comment, date);
 
         store.addRating(rating);
+        return rating;
+    }
+
+    public Rating rateSeller(String sellerId, Student reviewer, double score, String comment, String requestId) {
+        Rating rating = rateSeller(sellerId, reviewer, score, comment);
+        if (requestId != null && !requestId.trim().isEmpty()) {
+            ExchangeRequest req = store.getRequest(requestId.trim());
+            if (req != null
+                    && req.getSellerId().equalsIgnoreCase(sellerId)
+                    && req.getRequesterId().equalsIgnoreCase(reviewer.getId())
+                    && req.getStatus() == RequestStatus.COMPLETED
+                    && req.getTrackingStep() == ExchangeRequest.STEP_COMPLETED) {
+                req.advanceTrackingStep(); // Advances from step 4 to step 5 (Review Submitted)
+            }
+        }
         return rating;
     }
 

@@ -2,14 +2,16 @@ package com.bookloop.data;
 
 import com.bookloop.model.Book;
 import com.bookloop.model.ExchangeRequest;
+import com.bookloop.model.Message;
 import com.bookloop.model.Rating;
+import com.bookloop.model.RequestStatus;
 import com.bookloop.model.Student;
 import com.bookloop.persistence.FileStorageManager;
 
 import java.io.IOException;
 import java.util.*;
 
-// singleton store jisme sara memory data rehta h (students, books, reqs, ratings)
+// Singleton in-memory store holding students, books, requests, ratings, wishlists, messages, and logs.
 public class DataStore {
 
     private static DataStore instance;
@@ -17,14 +19,17 @@ public class DataStore {
     private final Map<String, Student> studentsMap = new HashMap<>();
     private final Map<String, Book> booksMap = new HashMap<>();
     private final Map<String, ExchangeRequest> requestsMap = new HashMap<>();
+    private final Map<String, LinkedHashSet<String>> wishlistsByStudent = new HashMap<>();
+    private final Map<String, ArrayDeque<String>> recentlyViewedByStudent = new HashMap<>();
 
     private final Set<String> registeredEmails = new HashSet<>();
-    private final Set<String> uniqueSubjects = new HashSet<>();
-    private final Set<String> uniqueAuthors = new HashSet<>();
+    private final TreeSet<String> uniqueSubjects = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+    private final TreeSet<String> uniqueAuthors = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+    private final LinkedHashSet<String> recentSearches = new LinkedHashSet<>();
 
     private final List<Rating> ratingsList = new ArrayList<>();
+    private final List<Message> messagesList = new ArrayList<>();
     private final List<String> activityLog = new ArrayList<>();
-    private final List<String> recentSearches = new ArrayList<>();
 
     private DataStore() {
     }
@@ -69,6 +74,12 @@ public class DataStore {
         List<Rating> loadedRatings = FileStorageManager.loadRatings();
         ratingsList.addAll(loadedRatings);
 
+        Map<String, LinkedHashSet<String>> loadedWishlists = FileStorageManager.loadWishlists();
+        wishlistsByStudent.putAll(loadedWishlists);
+
+        List<Message> loadedMessages = FileStorageManager.loadMessages();
+        messagesList.addAll(loadedMessages);
+
         logActivity("Loaded " + studentsMap.size() + " students, " + booksMap.size() +
                 " books, " + requestsMap.size() + " requests from files.");
         return true;
@@ -81,6 +92,8 @@ public class DataStore {
                 FileStorageManager.saveBooks(getAllBooks());
                 FileStorageManager.saveRequests(getAllRequests());
                 FileStorageManager.saveRatings(new ArrayList<>(ratingsList));
+                FileStorageManager.saveWishlists(wishlistsByStudent);
+                FileStorageManager.saveMessages(new ArrayList<>(messagesList));
                 logActivity("All data saved to files successfully.");
             } catch (IOException e) {
                 logActivity("Data save attempt failed.");
@@ -242,17 +255,119 @@ public class DataStore {
         return Collections.unmodifiableList(ratingsList);
     }
 
-    public void recordSearchKeyword(String keyword) {
-        if (keyword != null && !keyword.trim().isEmpty()) {
-            recentSearches.add(keyword.trim());
-            if (recentSearches.size() > 10) {
-                recentSearches.remove(0);
+    public int purgeClosedRequests(String studentId) {
+        if (studentId == null) return 0;
+        int removed = 0;
+        Iterator<Map.Entry<String, ExchangeRequest>> it = requestsMap.entrySet().iterator();
+        while (it.hasNext()) {
+            ExchangeRequest req = it.next().getValue();
+            boolean involvesStudent = studentId.equalsIgnoreCase(req.getSellerId())
+                    || studentId.equalsIgnoreCase(req.getRequesterId());
+            boolean isClosed = req.getStatus() == RequestStatus.REJECTED
+                    || req.getStatus() == RequestStatus.CANCELLED;
+            if (involvesStudent && isClosed) {
+                it.remove();
+                removed++;
             }
+        }
+        if (removed > 0) {
+            logActivity("Purged " + removed + " closed request(s) for student " + studentId);
+        }
+        return removed;
+    }
+
+    public boolean addToWishlist(String studentId, String bookId) {
+        if (studentId == null || bookId == null) return false;
+        LinkedHashSet<String> list = wishlistsByStudent.computeIfAbsent(
+                studentId.trim(), k -> new LinkedHashSet<>());
+        boolean added = list.add(bookId.trim());
+        if (added) {
+            logActivity("Added book [" + bookId + "] to wishlist of " + studentId);
+        }
+        return added;
+    }
+
+    public boolean removeFromWishlist(String studentId, String bookId) {
+        if (studentId == null || bookId == null) return false;
+        LinkedHashSet<String> list = wishlistsByStudent.get(studentId.trim());
+        if (list == null) return false;
+        boolean removed = list.remove(bookId.trim());
+        if (removed) {
+            logActivity("Removed book [" + bookId + "] from wishlist of " + studentId);
+        }
+        return removed;
+    }
+
+    public Set<String> getWishlistBookIds(String studentId) {
+        if (studentId == null) return Collections.emptySet();
+        LinkedHashSet<String> list = wishlistsByStudent.get(studentId.trim());
+        return list == null ? Collections.emptySet() : Collections.unmodifiableSet(new LinkedHashSet<>(list));
+    }
+
+    public Map<String, LinkedHashSet<String>> getAllWishlists() {
+        Map<String, LinkedHashSet<String>> copy = new HashMap<>();
+        for (Map.Entry<String, LinkedHashSet<String>> e : wishlistsByStudent.entrySet()) {
+            copy.put(e.getKey(), new LinkedHashSet<>(e.getValue()));
+        }
+        return copy;
+    }
+
+    public List<String> getWatchersForBook(String bookId) {
+        List<String> watchers = new ArrayList<>();
+        if (bookId == null) return watchers;
+        String target = bookId.trim();
+        for (Map.Entry<String, LinkedHashSet<String>> e : wishlistsByStudent.entrySet()) {
+            if (e.getValue().contains(target)) {
+                watchers.add(e.getKey());
+            }
+        }
+        return watchers;
+    }
+
+    public void addMessage(Message message) {
+        if (message == null || message.getId() == null) return;
+        messagesList.add(message);
+        logActivity("Message sent from " + message.getSenderId() + " to " + message.getReceiverId());
+    }
+
+    public List<Message> getAllMessages() {
+        return Collections.unmodifiableList(messagesList);
+    }
+
+    public void recordRecentlyViewed(String studentId, String bookId) {
+        if (studentId == null || bookId == null) return;
+        ArrayDeque<String> deque = recentlyViewedByStudent.computeIfAbsent(
+                studentId.trim(), k -> new ArrayDeque<>());
+        String id = bookId.trim();
+        deque.remove(id);
+        deque.addFirst(id);
+        while (deque.size() > 5) {
+            deque.removeLast();
         }
     }
 
+    public List<String> getRecentlyViewedBookIds(String studentId) {
+        if (studentId == null) return Collections.emptyList();
+        ArrayDeque<String> deque = recentlyViewedByStudent.get(studentId.trim());
+        return deque == null ? Collections.emptyList() : new ArrayList<>(deque);
+    }
+
+    public void recordSearchKeyword(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) return;
+        String trimmed = keyword.trim();
+        recentSearches.remove(trimmed);
+        if (recentSearches.size() >= 10) {
+            Iterator<String> it = recentSearches.iterator();
+            if (it.hasNext()) {
+                it.next();
+                it.remove();
+            }
+        }
+        recentSearches.add(trimmed);
+    }
+
     public List<String> getRecentSearches() {
-        return Collections.unmodifiableList(recentSearches);
+        return Collections.unmodifiableList(new ArrayList<>(recentSearches));
     }
 
     public void logActivity(String log) {
@@ -266,15 +381,17 @@ public class DataStore {
         return Collections.unmodifiableList(activityLog);
     }
 
-    // resets everything in memory
     public void clearAll() {
         studentsMap.clear();
         booksMap.clear();
         requestsMap.clear();
+        wishlistsByStudent.clear();
+        recentlyViewedByStudent.clear();
         registeredEmails.clear();
         uniqueSubjects.clear();
         uniqueAuthors.clear();
         ratingsList.clear();
+        messagesList.clear();
         activityLog.clear();
         recentSearches.clear();
     }
