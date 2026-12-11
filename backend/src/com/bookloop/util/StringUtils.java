@@ -200,6 +200,13 @@ public class StringUtils {
         return Boolean.parseBoolean(value != null ? value.trim() : "false");
     }
 
+    public static int extractNumericSuffix(String id, String prefix, int fallback) {
+        if (id == null || prefix == null || !id.startsWith(prefix)) {
+            return fallback;
+        }
+        return safeParseInt(id.substring(prefix.length()), fallback);
+    }
+
     // 2D array matrix banata h (semesters x categories)
     public static String[][] buildSemesterSubjectMatrix(java.util.List<com.bookloop.model.Book> books) {
         String[] categories = {"Computer Science", "Electronics", "Mathematics",

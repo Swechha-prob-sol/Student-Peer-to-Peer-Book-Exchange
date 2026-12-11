@@ -2,6 +2,10 @@ package com.bookloop.threading;
 
 import com.bookloop.data.DataStore;
 import com.bookloop.persistence.FileStorageManager;
+import com.bookloop.service.BookService;
+import com.bookloop.service.ExchangeService;
+import com.bookloop.service.RatingService;
+import com.bookloop.service.StudentService;
 
 import java.io.IOException;
 
@@ -39,6 +43,12 @@ public class AutoSaveManager extends Thread {
                     FileStorageManager.saveRatings(dataStore.getAllRatings());
                     FileStorageManager.saveWishlists(dataStore.getAllWishlists());
                     FileStorageManager.saveMessages(dataStore.getAllMessages());
+                    FileStorageManager.saveMetadata(
+                            StudentService.getNextStudentIdNum(),
+                            BookService.getNextBookIdNum(),
+                            ExchangeService.getNextRequestIdNum(),
+                            RatingService.getNextRatingIdNum()
+                    );
                 }
 
             } catch (InterruptedException e) {

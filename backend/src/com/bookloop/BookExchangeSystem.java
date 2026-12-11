@@ -1,20 +1,31 @@
 package com.bookloop;
 
+import com.bookloop.comparator.BookPriceAscendingComparator;
+import com.bookloop.comparator.BookPriceDescendingComparator;
 import com.bookloop.data.DataStore;
 import com.bookloop.data.DummyData;
+import com.bookloop.db.DBConnection;
 import com.bookloop.exception.*;
 import com.bookloop.model.*;
 import com.bookloop.persistence.CsvExportService;
+import com.bookloop.persistence.CsvImportService;
+import com.bookloop.persistence.FileStorageManager;
 import com.bookloop.service.*;
 import com.bookloop.threading.AutoSaveManager;
+import com.bookloop.threading.NotificationQueue;
+import com.bookloop.threading.NotificationWorker;
+import com.bookloop.threading.ThreadMonitor;
+import com.bookloop.util.GenericCollectionUtil;
+import com.bookloop.util.GenericPair;
 import com.bookloop.util.StringUtils;
 import com.bookloop.util.ValidationUtil;
 
 import java.io.File;
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.*;
 
-// main console menu app for BookLoop book exchange
+// main console menu app for BookLoop book exchange (single flat 25-option menu)
 public class BookExchangeSystem {
 
     private final DataStore dataStore;
@@ -22,10 +33,15 @@ public class BookExchangeSystem {
     private final BookService bookService;
     private final ExchangeService exchangeService;
     private final RatingService ratingService;
+    private final WishlistService wishlistService;
+    private final MessageService messageService;
     private final StreamService streamService;
     private final BookRecommendationService recommendationService;
     private final ProjectReportService projectReportService;
     private final CsvExportService csvExportService;
+    private final CsvImportService csvImportService;
+    private final NotificationQueue notificationQueue;
+    private final NotificationWorker notificationWorker;
     private final Scanner scanner;
     private AutoSaveManager autoSaveManager;
 
@@ -34,25 +50,36 @@ public class BookExchangeSystem {
 
     public BookExchangeSystem() {
         this.dataStore = DataStore.getInstance();
+        this.notificationQueue = new NotificationQueue(64);
+        this.dataStore.setNotificationQueue(notificationQueue);
+        this.notificationWorker = new NotificationWorker(notificationQueue);
+
         this.studentService = new StudentService(dataStore);
         this.bookService = new BookService(dataStore);
         this.exchangeService = new ExchangeService(dataStore);
         this.ratingService = new RatingService(dataStore);
+        this.wishlistService = new WishlistService(dataStore);
+        this.messageService = new MessageService(dataStore);
         this.streamService = new StreamService(dataStore);
         this.recommendationService = new BookRecommendationService(dataStore);
         this.projectReportService = new ProjectReportService(dataStore);
         this.csvExportService = new CsvExportService();
+        this.csvImportService = new CsvImportService();
         this.scanner = new Scanner(System.in);
 
-        // saved files se data load krta h, wrna dummy data dal dega
+        // MySQL ya CSV files se data load krta h, wrna dummy data dal dega
         DummyData.initialize(dataStore);
 
         // default student Aarav set rakha h testing ke liye
         this.currentStudent = studentService.getStudentById("STU101");
+        if (this.currentStudent == null && !studentService.getAllStudents().isEmpty()) {
+            this.currentStudent = studentService.getAllStudents().get(0);
+        }
 
-        // har 60 sec me auto save chalega background me
+        // Start background daemon threads cleanly
+        this.notificationWorker.start();
         this.autoSaveManager = new AutoSaveManager(dataStore, 60000);
-        autoSaveManager.start();
+        this.autoSaveManager.start();
     }
 
     public static void main(String[] args) {
@@ -66,7 +93,7 @@ public class BookExchangeSystem {
         boolean running = true;
         while (running) {
             printMainMenu();
-            int choice = readIntChoice("Enter your choice (1-17): ", 1, 17);
+            int choice = readIntChoice("Enter your choice (1-25): ", 1, 25);
 
             try {
                 switch (choice) {
@@ -74,58 +101,80 @@ public class BookExchangeSystem {
                         handleViewAllBooks();
                         break;
                     case 2:
-                        handleSearchBooks();
+                        handlePaginatedCatalog();
                         break;
                     case 3:
-                        handleSortBooks();
+                        handleSearchBooks();
                         break;
                     case 4:
-                        handleViewBookAndSeller();
+                        handleSortBooks();
                         break;
                     case 5:
-                        handleBookRecommendations();
+                        handleViewBookAndSeller();
                         break;
                     case 6:
-                        handleAddBookListing();
+                        handleBookRecommendations();
                         break;
                     case 7:
-                        handleUpdateDeleteMyBook();
+                        handleStreamExplorer();
                         break;
                     case 8:
-                        handleSendExchangeRequest();
+                        handleAddBookListing();
                         break;
                     case 9:
-                        handleManageReceivedRequests();
+                        handleUpdateDeleteMyBook();
                         break;
                     case 10:
-                        handleTrackSentRequests();
+                        handleWishlist();
                         break;
                     case 11:
-                        handleRateSeller();
+                        handleRecentlyViewedAndUndo();
                         break;
                     case 12:
-                        handleRegisterStudent();
+                        handleSendExchangeRequest();
                         break;
                     case 13:
-                        handleSwitchStudent();
+                        handleManageReceivedRequests();
                         break;
                     case 14:
-                        handleProjectAnalytics();
+                        handleTrackSentRequests();
                         break;
                     case 15:
-                        handleCsvExports();
+                        handleRateSeller();
                         break;
                     case 16:
-                        handleSystemInfoAndReset();
+                        handlePeerMessages();
                         break;
                     case 17:
-                        handleSaveData();
-                        if (autoSaveManager != null) autoSaveManager.shutdown();
+                        handleRegisterStudent();
+                        break;
+                    case 18:
+                        handleSwitchStudent();
+                        break;
+                    case 19:
+                        handleUpdateProfile();
+                        break;
+                    case 20:
+                        handleProjectAnalytics();
+                        break;
+                    case 21:
+                        handleCsvExports();
+                        break;
+                    case 22:
+                        handleCsvImport();
+                        break;
+                    case 23:
+                        handleThreadMonitorAndLogs();
+                        break;
+                    case 24:
+                        handleSystemTools();
+                        break;
+                    case 25:
+                        handleSaveAndExit();
                         running = false;
-                        System.out.println("\nThank you for using BookLoop! Happy studying and exchanging.");
                         break;
                     default:
-                        System.out.println("Invalid selection. Please choose an option from the menu.");
+                        System.out.println("Invalid selection. Please choose an option from 1 to 25.");
                 }
             } catch (ValidationException e) {
                 System.out.println("\n[VALIDATION ERROR] " + e.getMessage());
@@ -168,33 +217,44 @@ public class BookExchangeSystem {
     private void printMainMenu() {
         System.out.println("\n--------------------------------------------------------------------------------");
         String persistenceMode = dataStore.isDatabaseConnected() ? "MySQL (Connected)" : "CSV Fallback (Offline)";
-        System.out.printf("ACTIVE STUDENT: %s (%s) | %s Sem %d | Storage: %s%n",
+        int unread = currentStudent != null ? messageService.getUnreadCount(currentStudent.getId()) : 0;
+        System.out.printf("ACTIVE STUDENT: %s (%s) | %s Sem %d | Unread: %d | Storage: %s%n",
                 currentStudent != null ? currentStudent.getName() : "None",
                 currentStudent != null ? currentStudent.getId() : "N/A",
                 currentStudent != null ? currentStudent.getCollege() : "",
                 currentStudent != null ? currentStudent.getSemester() : 0,
+                unread,
                 persistenceMode);
         System.out.println("--------------------------------------------------------------------------------");
-        System.out.println(" === BOOK MARKETPLACE ===");
+        System.out.println(" === BOOK MARKETPLACE & DISCOVERY ===");
         System.out.println(" 1.  Browse All Available Books (Catalog)");
-        System.out.println(" 2.  Search Books (by Title, Subject, Semester, or Author)");
-        System.out.println(" 3.  Sort Books (by Title, Author, Price Low-High, Price High-Low)");
-        System.out.println(" 4.  View Detailed Book & Seller Profile");
-        System.out.println(" 5.  Smart Book Recommendations (by Semester, Subject, or Budget)");
-        System.out.println(" 6.  List / Add a Book for Sale or Exchange");
-        System.out.println(" 7.  Manage Personal Book Listings (Update Price/Status or Delete)");
-        System.out.println(" === TRANSACTIONS & REQUESTS ===");
-        System.out.println(" 8.  Send Exchange or Purchase Request");
-        System.out.println(" 9.  Manage Received Requests (Accept / Reject / Advance Stage)");
-        System.out.println(" 10. Track Sent Requests & View Timeline History");
-        System.out.println(" 11. Rate a Seller (Peer Reviews & Star Ratings)");
-        System.out.println(" === USER PROFILE & PLATFORM ===");
-        System.out.println(" 12. Register a New Student");
-        System.out.println(" 13. Switch Active Student Context");
-        System.out.println(" 14. Platform Analytics & Executive Report (KPIs, Subject Trends)");
-        System.out.println(" 15. Export System Reports to CSV");
-        System.out.println(" 16. System Activity Log & Reset Data to Baseline");
-        System.out.println(" 17. Save & Exit (Persists Data to CSV Files)");
+        System.out.println(" 2.  Paginated Catalog Browser (Next / Previous via ListIterator)");
+        System.out.println(" 3.  Search Books (Overloaded Search)");
+        System.out.println(" 4.  Sort Books (Comparable & Comparator)");
+        System.out.println(" 5.  View Book & Seller Details (records Recently Viewed)");
+        System.out.println(" 6.  Smart Book Recommendations");
+        System.out.println(" 7.  Stream API Explorer & Custom Filters (StreamService + GenericCollectionUtil)");
+        System.out.println(" === LISTINGS, WISHLIST & HISTORY ===");
+        System.out.println(" 8.  List / Add a Book for Sale or Exchange (notifies Wishlist watchers)");
+        System.out.println(" 9.  Manage My Listings (Update Price/Status or Delete)");
+        System.out.println(" 10. My Wishlist (Add / View / Remove / Availability Alerts)");
+        System.out.println(" 11. Recently Viewed Books (ArrayDeque) & Undo Last Listing Edit (LinkedList)");
+        System.out.println(" === TRANSACTIONS & PEER MESSAGING ===");
+        System.out.println(" 12. Send Exchange or Purchase Request");
+        System.out.println(" 13. Manage Received Requests (PriorityQueue View & Accept/Reject/Advance)");
+        System.out.println(" 14. Track Sent Requests & Timeline (+ Iterator.remove() Closed-Request Cleanup)");
+        System.out.println(" 15. Rate a Seller (auto-advances Completed Request to Step 5)");
+        System.out.println(" 16. Peer Messages (Send Message / View Inbox & Threads)");
+        System.out.println(" === ACCOUNT, ANALYTICS, FILES & SYSTEM ===");
+        System.out.println(" 17. Register a New Student");
+        System.out.println(" 18. Switch Active Student Context");
+        System.out.println(" 19. Update My Profile (College / Department / Semester / Phone)");
+        System.out.println(" 20. Platform Analytics, 2D Matrix & Sorted Directories (Report + Matrix + TreeSet)");
+        System.out.println(" 21. Export System Reports to CSV & Text (CsvExportService + Text Report)");
+        System.out.println(" 22. Import Books from CSV (Row-Validated Bulk Import)");
+        System.out.println(" 23. Thread Monitor, Alerts & Activity Log (Thread.State, NotificationWorker)");
+        System.out.println(" 24. System Tools (StreamTokenizer Demo, MySQL DB Status/Sync & Reset Baseline)");
+        System.out.println(" 25. Save & Exit (Persists CSV + Binary Metadata + MySQL + Clean Daemon Shutdown)");
         System.out.println("--------------------------------------------------------------------------------");
     }
 
@@ -222,6 +282,51 @@ public class BookExchangeSystem {
         System.out.printf("%nTotal active listings: %d books%n", books.size());
     }
 
+    private void handlePaginatedCatalog() {
+        System.out.println("\n=== PAGINATED CATALOG BROWSER (LISTITERATOR) ===");
+        List<Book> available = bookService.sortBooksNaturally(bookService.getAvailableBooks());
+        if (available.isEmpty()) {
+            System.out.println("No books available to browse.");
+            return;
+        }
+
+        int pageSize = 5;
+        GenericCollectionUtil.PagedResult<Book> page1 = GenericCollectionUtil.paginate(available, 1, pageSize);
+        System.out.printf("Catalog contains %d active books (%d pages of %d).%n",
+                page1.getTotalItems(), page1.getTotalPages(), page1.getPageSize());
+
+        ListIterator<Book> iterator = bookService.getCatalogListIterator(available);
+        while (true) {
+            System.out.printf("%nCursor Index: %d / %d | Actions: [N] Next Book, [P] Previous Book, [V] Page Summary, [Q] Quit: ",
+                    iterator.nextIndex(), available.size());
+            String cmd = scanner.nextLine().trim().toLowerCase();
+            if ("q".equals(cmd) || cmd.isEmpty()) {
+                break;
+            } else if ("n".equals(cmd)) {
+                if (iterator.hasNext()) {
+                    Book b = iterator.next();
+                    System.out.println("  >> " + b);
+                } else {
+                    System.out.println("  [INFO] Reached end of catalog.");
+                }
+            } else if ("p".equals(cmd)) {
+                if (iterator.hasPrevious()) {
+                    Book b = iterator.previous();
+                    System.out.println("  << " + b);
+                } else {
+                    System.out.println("  [INFO] At the start of catalog.");
+                }
+            } else if ("v".equals(cmd)) {
+                int targetPage = readIntChoice("Enter page number (1-" + page1.getTotalPages() + "): ",
+                        1, page1.getTotalPages());
+                GenericCollectionUtil.PagedResult<Book> page = GenericCollectionUtil.paginate(available, targetPage, pageSize);
+                displayBookListBrief("Page " + page.getPage() + " of " + page.getTotalPages(), page.getItems());
+            } else {
+                System.out.println("  Unknown command. Use N, P, V, or Q.");
+            }
+        }
+    }
+
     private void handleSearchBooks() {
         System.out.println("\n=== SEARCH TEXTBOOKS (OVERLOADED SEARCH) ===");
         System.out.println(" 1. Search by Keyword (Title, Author, Subject, or Description)");
@@ -237,6 +342,7 @@ public class BookExchangeSystem {
             case 1:
                 System.out.print("Enter search keyword (e.g., 'Algorithms', 'Tanenbaum', 'Database'): ");
                 String kw = scanner.nextLine().trim();
+                StringUtils.appendSearchToHistory(kw);
                 results = bookService.searchBooks(kw);
                 break;
             case 2:
@@ -309,6 +415,10 @@ public class BookExchangeSystem {
             throw new BookNotFoundException(id);
         }
 
+        if (currentStudent != null) {
+            bookService.recordRecentlyViewed(currentStudent.getId(), book.getId());
+        }
+
         book.displayDetails();
 
         Student seller = studentService.getStudentById(book.getSellerId());
@@ -373,6 +483,68 @@ public class BookExchangeSystem {
                 break;
             }
             case 5:
+            default:
+                break;
+        }
+    }
+
+    private void handleStreamExplorer() {
+        System.out.println("\n=== STREAM API EXPLORER & GENERIC COLLECTION FILTERS ===");
+        System.out.println(" 1. Full Stream Pipeline & Functional Interfaces Demo");
+        System.out.println(" 2. Custom Price Range & Listing Type Filter (Streams)");
+        System.out.println(" 3. Bounded Generics Filter, Min/Max Price & Displayable Print");
+        System.out.println(" 4. Top Expensive Books & Highly Rated Sellers");
+        System.out.println(" 5. Filter Exchange Requests by Status");
+        System.out.println(" 6. Back");
+
+        int choice = readIntChoice("Choose option (1-6): ", 1, 6);
+        switch (choice) {
+            case 1:
+                streamService.demonstrateFunctionalInterfaces();
+                streamService.demonstrateFullStreamPipeline();
+                break;
+            case 2: {
+                double minP = readDouble("Min price (Rs.): ", 0.0, 50000.0);
+                double maxP = readDouble("Max price (Rs.): ", minP, 50000.0);
+                List<Book> inRange = streamService.findBooksInPriceRange(minP, maxP);
+                displayBookListBrief(String.format("Books in Price Range Rs.%.0f - Rs.%.0f", minP, maxP), inRange);
+                break;
+            }
+            case 3: {
+                List<Book> active = bookService.getAvailableBooks();
+                double ceiling = readDouble("Maximum budget for Generic Predicate filter (Rs.): ", 0.0, 50000.0);
+                List<Book> affordable = GenericCollectionUtil.filterByPredicate(active, b -> b.getPrice() <= ceiling);
+                displayBookListBrief("Filtered via GenericCollectionUtil.filterByPredicate (<= Rs." + (int) ceiling + ")", affordable);
+                GenericCollectionUtil.findMin(active, new BookPriceAscendingComparator())
+                        .ifPresent(b -> System.out.println("Cheapest Book (findMin): " + b));
+                GenericCollectionUtil.findMax(active, new BookPriceDescendingComparator().reversed())
+                        .ifPresent(b -> System.out.println("Most Expensive (findMax): " + b));
+                if (!affordable.isEmpty()) {
+                    System.out.println("\nDisplaying top match via GenericCollectionUtil.displayAll(? extends Displayable):");
+                    GenericCollectionUtil.displayAll(Collections.singletonList(affordable.get(0)));
+                }
+                break;
+            }
+            case 4: {
+                int topN = readIntChoice("How many top expensive books to show (1-10): ", 1, 10);
+                displayBookListBrief("Top " + topN + " Expensive Books", streamService.getTopExpensiveBooks(topN));
+                System.out.println("\nHighly Rated Sellers (>= 4.7★):");
+                for (GenericPair<String, Double> pair : streamService.getHighlyRatedSellers(4.7)) {
+                    System.out.printf("  • %-45s : %.1f★%n", pair.getKey(), pair.getValue());
+                }
+                break;
+            }
+            case 5: {
+                System.out.println("1. PENDING  2. ACCEPTED  3. COMPLETED  4. REJECTED  5. CANCELLED");
+                int st = readIntChoice("Select status (1-5): ", 1, 5);
+                RequestStatus status = RequestStatus.values()[st - 1];
+                List<ExchangeRequest> list = streamService.getRequestsByStatus(status);
+                System.out.println("\nRequests with status " + status.getDisplayName() + ": " + list.size());
+                for (ExchangeRequest r : list) {
+                    System.out.println("  " + r);
+                }
+                break;
+            }
             default:
                 break;
         }
@@ -465,7 +637,7 @@ public class BookExchangeSystem {
                 condition, price, listingType, preferredExchange, desc, currentStudent
         );
 
-        System.out.println("\n[SUCCESS] Book listed successfully on BookLoop!");
+        System.out.println("\n[SUCCESS] Book listed successfully on BookLoop! Wishlist watchers notified asynchronously.");
         added.displayDetails();
     }
 
@@ -525,6 +697,75 @@ public class BookExchangeSystem {
         }
     }
 
+    private void handleWishlist() {
+        System.out.println("\n=== MY WISHLIST & AVAILABILITY ALERTS ===");
+        if (currentStudent == null) return;
+
+        List<Book> wishlistBooks = wishlistService.getWishlistBooks(currentStudent.getId());
+        if (wishlistBooks.isEmpty()) {
+            System.out.println("Your wishlist is currently empty.");
+        } else {
+            displayBookListBrief("Saved Wishlist Books for " + currentStudent.getName(), wishlistBooks);
+        }
+
+        List<String> alerts = notificationWorker.getAlertsForStudent(currentStudent.getId());
+        if (!alerts.isEmpty()) {
+            System.out.println("\nRecent Wishlist / Availability Alerts:");
+            for (int i = 0; i < Math.min(5, alerts.size()); i++) {
+                System.out.println("  • " + alerts.get(i));
+            }
+        }
+
+        System.out.println("\nActions: 1. Add Book to Wishlist  2. Remove Book from Wishlist  3. Back");
+        int action = readIntChoice("Choose action (1-3): ", 1, 3);
+        if (action == 1) {
+            System.out.print("Enter Book ID to add (e.g. BK202): ");
+            String bookId = scanner.nextLine().trim();
+            boolean added = wishlistService.addToWishlist(currentStudent.getId(), bookId);
+            System.out.println(added ? "[SUCCESS] Added to wishlist." : "[INFO] Book was already in your wishlist.");
+        } else if (action == 2) {
+            System.out.print("Enter Book ID to remove: ");
+            String bookId = scanner.nextLine().trim();
+            boolean removed = wishlistService.removeFromWishlist(currentStudent.getId(), bookId);
+            System.out.println(removed ? "[SUCCESS] Removed from wishlist." : "[INFO] Book was not in your wishlist.");
+        }
+    }
+
+    private void handleRecentlyViewedAndUndo() {
+        System.out.println("\n=== RECENTLY VIEWED BOOKS (ARRAYDEQUE) & UNDO EDIT (LINKEDLIST) ===");
+        if (currentStudent == null) return;
+
+        List<Book> recent = bookService.getRecentlyViewedBooks(currentStudent.getId());
+        if (recent.isEmpty()) {
+            System.out.println("You have not viewed any book details in this session yet (use Option 5).");
+        } else {
+            displayBookListBrief("Recently Viewed by " + currentStudent.getName() + " (MRU order, max 5)", recent);
+        }
+
+        List<Book> myBooks = bookService.getBooksBySeller(currentStudent.getId());
+        if (myBooks.isEmpty()) {
+            return;
+        }
+        System.out.print("\nWould you like to undo the last edit on one of your listings? (y/n): ");
+        String ans = scanner.nextLine().trim();
+        if (!"y".equalsIgnoreCase(ans) && !"yes".equalsIgnoreCase(ans)) {
+            return;
+        }
+        for (int i = 0; i < myBooks.size(); i++) {
+            Book b = myBooks.get(i);
+            System.out.printf("  %d. [%s] \"%s\" (Rs.%.0f, %s)%n",
+                    (i + 1), b.getId(), b.getTitle(), b.getPrice(), b.getStatus());
+        }
+        int idx = readIntChoice("Select listing to undo (1-" + myBooks.size() + "): ", 1, myBooks.size());
+        Book chosen = myBooks.get(idx - 1);
+        boolean reverted = bookService.undoLastBookUpdate(chosen.getId(), currentStudent.getId());
+        if (reverted) {
+            System.out.println("[SUCCESS] Reverted last update on [" + chosen.getId() + "]: " + bookService.getBookById(chosen.getId()));
+        } else {
+            System.out.println("[INFO] No prior edit snapshots found on undo stack for [" + chosen.getId() + "].");
+        }
+    }
+
     private void handleSendExchangeRequest() throws BookNotFoundException, InvalidExchangeRequestException {
         System.out.println("\n=== SEND EXCHANGE OR PURCHASE REQUEST ===");
         if (currentStudent == null) return;
@@ -558,7 +799,7 @@ public class BookExchangeSystem {
             List<Book> myBooks = bookService.getBooksBySeller(currentStudent.getId());
             if (myBooks.isEmpty()) {
                 System.out.println("\n[NOTE] You need at least one listed book to propose a 1-to-1 book exchange.");
-                System.out.println("Please list a book first (Option 6), or send a Purchase request instead.");
+                System.out.println("Please list a book first (Option 8), or send a Purchase request instead.");
                 return;
             }
             System.out.println("\nSelect one of your listed books to offer in exchange:");
@@ -581,13 +822,25 @@ public class BookExchangeSystem {
         System.out.println("\n=== MANAGE RECEIVED REQUESTS (SELLER VIEW) ===");
         if (currentStudent == null) return;
 
+        List<ExchangeRequest> priorityPending = exchangeService.getPriorityPendingRequests(currentStudent.getId());
+        if (!priorityPending.isEmpty()) {
+            System.out.println("\n[PriorityQueue Ranking] Pending Requests (Exchange first, highest requester rating):");
+            for (int i = 0; i < priorityPending.size(); i++) {
+                ExchangeRequest r = priorityPending.get(i);
+                Student reqStu = studentService.getStudentById(r.getRequesterId());
+                double rep = reqStu != null ? reqStu.getRating() : 0.0;
+                System.out.printf("  #%d [%s] %s | \"%s\" | From: %s (%.1f★)%n",
+                        (i + 1), r.getId(), r.getRequestType(), r.getBookTitle(), r.getRequesterName(), rep);
+            }
+        }
+
         List<ExchangeRequest> received = exchangeService.getReceivedRequests(currentStudent.getId());
         if (received.isEmpty()) {
             System.out.println("No incoming purchase or exchange requests received for " + currentStudent.getName());
             return;
         }
 
-        System.out.println("Incoming Requests for your books:");
+        System.out.println("\nAll Incoming Requests for your books:");
         for (int i = 0; i < received.size(); i++) {
             ExchangeRequest r = received.get(i);
             System.out.printf("  %d. [%s] %s from %s for \"%s\" | Status: %s (%s)%n",
@@ -610,7 +863,7 @@ public class BookExchangeSystem {
         switch (act) {
             case 1:
                 exchangeService.acceptRequest(selected.getId(), currentStudent.getId());
-                System.out.println("[SUCCESS] Request accepted! Book marked as Pending. Contact established with requester.");
+                System.out.println("[SUCCESS] Request accepted! Book marked as Pending. Requester notified.");
                 break;
             case 2:
                 exchangeService.rejectRequest(selected.getId(), currentStudent.getId());
@@ -636,26 +889,32 @@ public class BookExchangeSystem {
         List<ExchangeRequest> sent = exchangeService.getSentRequests(currentStudent.getId());
         if (sent.isEmpty()) {
             System.out.println("You have not sent any requests yet.");
+        } else {
+            System.out.println("Requests Sent by You:");
+            for (int i = 0; i < sent.size(); i++) {
+                ExchangeRequest r = sent.get(i);
+                System.out.printf("  %d. [%s] %s for \"%s\" to %s | Status: %s | Progress: %s%n",
+                        (i + 1), r.getId(), r.getRequestType(), r.getBookTitle(),
+                        r.getSellerName(), r.getStatus().getDisplayName(), r.getTrackingStepDescription());
+            }
+        }
+
+        System.out.println("\nOptions: 1. Inspect / Cancel a Sent Request  2. Purge Closed (Rejected/Cancelled) Requests  3. Back");
+        int opt = readIntChoice("Choose option (1-3): ", 1, 3);
+        if (opt == 2) {
+            int purged = exchangeService.purgeClosedRequests(currentStudent.getId());
+            System.out.println("[SUCCESS] Purged " + purged + " closed request(s) via Iterator.remove().");
+            return;
+        } else if (opt != 1 || sent.isEmpty()) {
             return;
         }
 
-        System.out.println("Requests Sent by You:");
-        for (int i = 0; i < sent.size(); i++) {
-            ExchangeRequest r = sent.get(i);
-            System.out.printf("  %d. [%s] %s for \"%s\" to %s | Status: %s | Progress: %s%n",
-                    (i + 1), r.getId(), r.getRequestType(), r.getBookTitle(),
-                    r.getSellerName(), r.getStatus().getDisplayName(), r.getTrackingStepDescription());
-        }
-
-        System.out.println("\nSelect a request to view timeline or cancel (or 0 to back):");
-        int sel = readIntChoice("Choice (0-" + sent.size() + "): ", 0, sent.size());
-        if (sel == 0) return;
-
+        int sel = readIntChoice("Select request (1-" + sent.size() + "): ", 1, sent.size());
         ExchangeRequest req = sent.get(sel - 1);
         req.displayDetails();
         printTimeline(req.getTrackingStep());
 
-        if (req.getStatus() == RequestStatus.PENDING) {
+        if (req.getStatus() == RequestStatus.PENDING || req.getStatus() == RequestStatus.ACCEPTED) {
             System.out.print("Do you wish to cancel this request? (y/n): ");
             String ans = scanner.nextLine().trim();
             if (ans.equalsIgnoreCase("y") || ans.equalsIgnoreCase("yes")) {
@@ -687,8 +946,36 @@ public class BookExchangeSystem {
         System.out.println("\n=== RATE A SELLER (PEER REVIEWS) ===");
         if (currentStudent == null) return;
 
-        System.out.print("Enter the Seller ID to rate (e.g. STU102, STU103): ");
-        String sellerId = scanner.nextLine().trim();
+        List<ExchangeRequest> reviewable = new ArrayList<>();
+        for (ExchangeRequest r : exchangeService.getSentRequests(currentStudent.getId())) {
+            if (r.getStatus() == RequestStatus.COMPLETED && r.getTrackingStep() == ExchangeRequest.STEP_COMPLETED) {
+                reviewable.add(r);
+            }
+        }
+
+        String linkedRequestId = null;
+        String sellerId;
+        if (!reviewable.isEmpty()) {
+            System.out.println("Completed Transactions Awaiting Your Review (Step 4/5):");
+            for (int i = 0; i < reviewable.size(); i++) {
+                ExchangeRequest r = reviewable.get(i);
+                System.out.printf("  %d. [%s] \"%s\" from Seller %s (%s)%n",
+                        (i + 1), r.getId(), r.getBookTitle(), r.getSellerName(), r.getSellerId());
+            }
+            System.out.println("  0. Enter Seller ID manually");
+            int sel = readIntChoice("Select transaction to review (0-" + reviewable.size() + "): ", 0, reviewable.size());
+            if (sel > 0) {
+                ExchangeRequest chosen = reviewable.get(sel - 1);
+                linkedRequestId = chosen.getId();
+                sellerId = chosen.getSellerId();
+            } else {
+                System.out.print("Enter the Seller ID to rate (e.g. STU102, STU103): ");
+                sellerId = scanner.nextLine().trim();
+            }
+        } else {
+            System.out.print("Enter the Seller ID to rate (e.g. STU102, STU103): ");
+            sellerId = scanner.nextLine().trim();
+        }
 
         Student seller = studentService.getStudentById(sellerId);
         if (seller == null) {
@@ -706,10 +993,75 @@ public class BookExchangeSystem {
         System.out.print("Enter Written Review / Feedback: ");
         String comment = scanner.nextLine().trim();
 
-        ratingService.rateSeller(sellerId, currentStudent, stars, comment);
+        ratingService.rateSeller(sellerId, currentStudent, stars, comment, linkedRequestId);
         System.out.println("\n[SUCCESS] Review submitted successfully!");
+        if (linkedRequestId != null) {
+            ExchangeRequest updated = exchangeService.getRequestById(linkedRequestId);
+            if (updated != null) {
+                System.out.println("Transaction [" + linkedRequestId + "] advanced to: " + updated.getTrackingStepDescription());
+            }
+        }
         System.out.printf("Updated Seller Rep: %.1f ★ (%d total reviews)%n",
                 seller.getRating(), seller.getReviewCount());
+    }
+
+    private void handlePeerMessages() {
+        System.out.println("\n=== PEER MESSAGES (INBOX & THREADS) ===");
+        if (currentStudent == null) return;
+
+        int unread = messageService.getUnreadCount(currentStudent.getId());
+        System.out.printf("Logged in as %s (%s) | Unread messages: %d%n",
+                currentStudent.getName(), currentStudent.getId(), unread);
+        System.out.println(" 1. View Inbox");
+        System.out.println(" 2. View Conversation Thread with a Peer (and mark read)");
+        System.out.println(" 3. Send New Peer Message");
+        System.out.println(" 4. Back");
+
+        int action = readIntChoice("Choose option (1-4): ", 1, 4);
+        switch (action) {
+            case 1: {
+                List<Message> inbox = messageService.getInboxForStudent(currentStudent.getId());
+                if (inbox.isEmpty()) {
+                    System.out.println("Your inbox is empty.");
+                } else {
+                    for (Message m : inbox) {
+                        m.displayDetails();
+                    }
+                }
+                break;
+            }
+            case 2: {
+                System.out.print("Enter peer Student ID (e.g. STU103, STU104): ");
+                String peerId = scanner.nextLine().trim();
+                List<Message> thread = messageService.getConversation(currentStudent.getId(), peerId);
+                if (thread.isEmpty()) {
+                    System.out.println("No messages found between " + currentStudent.getId() + " and " + peerId);
+                } else {
+                    for (Message m : thread) {
+                        m.displayDetails();
+                    }
+                    int marked = messageService.markConversationRead(currentStudent.getId(), peerId);
+                    if (marked > 0) {
+                        System.out.println("[INFO] Marked " + marked + " message(s) as read.");
+                    }
+                }
+                break;
+            }
+            case 3: {
+                System.out.print("Enter Recipient Student ID (e.g. STU102): ");
+                String receiverId = scanner.nextLine().trim();
+                System.out.print("Enter Book ID reference (or press Enter to skip): ");
+                String bookId = scanner.nextLine().trim();
+                System.out.print("Enter Message text: ");
+                String text = scanner.nextLine().trim();
+                Message sent = messageService.sendMessage(currentStudent.getId(), receiverId, bookId, text);
+                System.out.println("[SUCCESS] Message sent:");
+                sent.displayDetails();
+                break;
+            }
+            default:
+                break;
+        }
     }
 
     private void handleRegisterStudent() throws InvalidStudentException {
@@ -765,16 +1117,47 @@ public class BookExchangeSystem {
         System.out.println("\n[SUCCESS] You are now acting as: " + currentStudent.getName() + " (" + currentStudent.getId() + ")");
     }
 
+    private void handleUpdateProfile() {
+        System.out.println("\n=== UPDATE MY STUDENT PROFILE ===");
+        if (currentStudent == null) return;
+
+        currentStudent.displayProfile();
+        System.out.print("Enter College (leave blank to keep \"" + currentStudent.getCollege() + "\"): ");
+        String college = scanner.nextLine().trim();
+        if (college.isEmpty()) college = currentStudent.getCollege();
+
+        System.out.print("Enter Department (leave blank to keep \"" + currentStudent.getDepartment() + "\"): ");
+        String department = scanner.nextLine().trim();
+        if (department.isEmpty()) department = currentStudent.getDepartment();
+
+        System.out.print("Enter Semester 1-8 (leave blank to keep " + currentStudent.getSemester() + "): ");
+        String semInput = scanner.nextLine().trim();
+        int semester = semInput.isEmpty()
+                ? currentStudent.getSemester()
+                : ValidationUtil.validateAndParseSemester(semInput);
+
+        System.out.print("Enter Phone (leave blank to keep \"" + currentStudent.getPhone() + "\"): ");
+        String phone = scanner.nextLine().trim();
+        if (phone.isEmpty()) phone = currentStudent.getPhone();
+
+        Student updated = studentService.updateStudentProfile(
+                currentStudent.getId(), college, department, semester, phone);
+        System.out.println("[SUCCESS] Profile updated:");
+        updated.displayProfile();
+    }
+
     private void handleProjectAnalytics() {
-        System.out.println("\n=== PLATFORM ANALYTICS & EXECUTIVE REPORTS ===");
+        System.out.println("\n=== PLATFORM ANALYTICS, 2D MATRIX & SORTED DIRECTORIES ===");
         System.out.println(" 1. Comprehensive Platform Analytics Dashboard (KPIs, Metrics, Leaderboard)");
         System.out.println(" 2. Subject Popularity Breakdown (Frequency Count & Ranking)");
         System.out.println(" 3. Alphabetical Subject Index (TreeMap Sorted Keys)");
         System.out.println(" 4. Semester Distribution Matrix (1D Array Analysis)");
         System.out.println(" 5. Top Active Student Sellers Leaderboard");
-        System.out.println(" 6. Back to Main Menu");
+        System.out.println(" 6. 2D Semester x Category Matrix (StringUtils)");
+        System.out.println(" 7. Sorted Unique Subjects & Authors Directories (TreeSet)");
+        System.out.println(" 8. Back");
 
-        int choice = readIntChoice("Choose report view (1-6): ", 1, 6);
+        int choice = readIntChoice("Choose report view (1-8): ", 1, 8);
         switch (choice) {
             case 1:
                 System.out.println(projectReportService.generateComprehensiveReport());
@@ -826,24 +1209,41 @@ public class BookExchangeSystem {
                 }
                 break;
             }
-            case 6:
+            case 6: {
+                System.out.println("\n--- 2D SEMESTER x CATEGORY MATRIX ---");
+                String[][] matrix = StringUtils.buildSemesterSubjectMatrix(bookService.getAllBooks());
+                StringUtils.printMatrix(matrix);
+                break;
+            }
+            case 7: {
+                System.out.println("\n--- UNIQUE SUBJECTS (TreeSet A-Z) ---");
+                for (String s : dataStore.getUniqueSubjects()) {
+                    System.out.println("  • " + s);
+                }
+                System.out.println("\n--- UNIQUE AUTHORS (TreeSet A-Z) ---");
+                for (String a : dataStore.getUniqueAuthors()) {
+                    System.out.println("  • " + a);
+                }
+                break;
+            }
             default:
                 break;
         }
     }
 
     private void handleCsvExports() {
-        System.out.println("\n=== EXPORT SYSTEM REPORTS TO CSV (FILE I/O) ===");
-        System.out.println("NOTE: All exported files are written to the 'exports/' directory.");
+        System.out.println("\n=== EXPORT SYSTEM REPORTS TO CSV & TEXT ===");
+        System.out.println("NOTE: CSV files are written to 'exports/' and text report to 'data/bookloop_report.txt'.");
         System.out.println("--------------------------------------------------------------------------------");
         System.out.println(" 1. Export All 5 Datasets to CSV (Students, Books, Requests, Ratings, Analytics)");
         System.out.println(" 2. Export Student Directory (exports/students_export.csv)");
         System.out.println(" 3. Export Book Listings Catalog (exports/books_export.csv)");
         System.out.println(" 4. Export Exchange Transaction History (exports/requests_export.csv)");
         System.out.println(" 5. Export Seller Ratings & Reviews (exports/ratings_export.csv)");
-        System.out.println(" 6. Back to Main Menu");
+        System.out.println(" 6. Export Formatted Text Report (data/bookloop_report.txt)");
+        System.out.println(" 7. Back");
 
-        int choice = readIntChoice("Choose export option (1-6): ", 1, 6);
+        int choice = readIntChoice("Choose export option (1-7): ", 1, 7);
         try {
             switch (choice) {
                 case 1: {
@@ -880,42 +1280,121 @@ public class BookExchangeSystem {
                     System.out.println("\n[SUCCESS] " + res);
                     break;
                 }
-                case 6:
+                case 6: {
+                    FileStorageManager.exportDataReport(
+                            studentService.getAllStudents(),
+                            bookService.getAllBooks(),
+                            exchangeService.getAllRequests(),
+                            new ArrayList<>(ratingService.getAllReviews())
+                    );
+                    break;
+                }
                 default:
                     break;
             }
         } catch (IOException e) {
-            System.out.println("[ERROR] Failed to export CSV file: " + e.getMessage());
+            System.out.println("[ERROR] Failed to export file: " + e.getMessage());
         }
     }
 
-    private void handleSystemInfoAndReset() {
-        System.out.println("\n=== SYSTEM ACTIVITY LOG & RESET DATA ===");
-        System.out.println(" 1. View Recent Activity Audit Log");
-        System.out.println(" 2. View Unique Subjects Discovered");
-        System.out.println(" 3. View Unique Authors Index");
+    private void handleCsvImport() {
+        System.out.println("\n=== BULK IMPORT BOOKS FROM CSV ===");
+        System.out.println("Expected columns: title,author,isbn,subject,category,semester,edition,condition,price,listingType,preferredExchange,description,sellerId");
+        System.out.print("Enter path to CSV file (e.g. data/import_books.csv): ");
+        String path = scanner.nextLine().trim();
+        if (path.isEmpty()) {
+            System.out.println("[CANCELLED] No file path entered.");
+            return;
+        }
+        try {
+            CsvImportService.ImportResult res = csvImportService.importBooksFromCsv(path, dataStore, currentStudent);
+            System.out.println("\n" + res);
+            if (!res.getErrorMessages().isEmpty()) {
+                System.out.println("Row Validation Errors:");
+                for (String err : res.getErrorMessages()) {
+                    System.out.println("  - " + err);
+                }
+            }
+        } catch (IOException e) {
+            System.out.println("[ERROR] Could not read import CSV: " + e.getMessage());
+        }
+    }
+
+    private void handleThreadMonitorAndLogs() {
+        System.out.println("\n=== THREAD MONITOR, ALERTS & ACTIVITY LOG ===");
+        System.out.println(ThreadMonitor.formatThreadMonitorReport(
+                autoSaveManager,
+                notificationWorker.getThread()
+        ));
+
+        System.out.printf("NotificationWorker Processed Events: %d | Audit Log: %s%n",
+                notificationWorker.getProcessedCount(), notificationWorker.getAuditLogPath());
+
+        List<String> recentAlerts = notificationWorker.getRecentAlerts();
+        System.out.println("\n--- RECENT NOTIFICATION ALERTS ---");
+        if (recentAlerts.isEmpty()) {
+            System.out.println("  (No asynchronous alerts queued yet.)");
+        } else {
+            for (int i = 0; i < Math.min(8, recentAlerts.size()); i++) {
+                System.out.println("  " + recentAlerts.get(i));
+            }
+        }
+
+        System.out.println("\n--- RECENT ACTIVITY LOG ---");
+        List<String> logs = dataStore.getActivityLog();
+        for (int i = 0; i < Math.min(10, logs.size()); i++) {
+            System.out.println("  " + logs.get(i));
+        }
+
+        System.out.println("\n--- SEARCH HISTORY (StringBuffer & LinkedHashSet) ---");
+        List<String> searches = dataStore.getRecentSearches();
+        System.out.println("  Recent Searches: " + (searches.isEmpty() ? "(none)" : String.join(", ", searches)));
+        String bufferLog = StringUtils.sharedSearchHistoryBuffer.toString().trim();
+        if (!bufferLog.isEmpty()) {
+            System.out.println("  StringBuffer entries recorded: " + bufferLog.split("\n").length);
+        }
+    }
+
+    private void handleSystemTools() {
+        System.out.println("\n=== SYSTEM TOOLS (STREAMTOKENIZER, MYSQL & BASELINE RESET) ===");
+        System.out.println(" 1. Run StreamTokenizer Demo (data/students.csv)");
+        System.out.println(" 2. Check / Re-probe MySQL Connection Status");
+        System.out.println(" 3. Reload Live Data from MySQL Database");
         System.out.println(" 4. Reset DataStore to Baseline Dummy Dataset");
         System.out.println(" 5. Back");
 
         int choice = readIntChoice("Option (1-5): ", 1, 5);
         switch (choice) {
             case 1:
-                List<String> logs = dataStore.getActivityLog();
-                System.out.println("\n--- RECENT ACTIVITY AUDIT TRAIL ---");
-                for (String l : logs) {
-                    System.out.println("  " + l);
+                try {
+                    FileStorageManager.demonstrateStreamTokenizer();
+                } catch (IOException e) {
+                    System.out.println("[ERROR] StreamTokenizer failed: " + e.getMessage());
                 }
                 break;
-            case 2:
-                System.out.println("\n--- UNIQUE SUBJECTS ---");
-                for (String s : dataStore.getUniqueSubjects()) {
-                    System.out.println("  • " + s);
+            case 2: {
+                boolean reachable = DBConnection.refreshAvailability();
+                dataStore.setDatabaseConnected(reachable);
+                System.out.println("MySQL URL:       " + DBConnection.getDbUrl());
+                System.out.println("MySQL Reachable: " + reachable);
+                if (!reachable && !DBConnection.getLastError().isEmpty()) {
+                    System.out.println("Last Status:     " + DBConnection.getLastError());
                 }
                 break;
+            }
             case 3:
-                System.out.println("\n--- UNIQUE AUTHORS ---");
-                for (String a : dataStore.getUniqueAuthors()) {
-                    System.out.println("  • " + a);
+                if (DBConnection.refreshAvailability()) {
+                    try {
+                        DBConnection.initializeSchema();
+                        dataStore.setDatabaseConnected(true);
+                        dataStore.loadFromDatabase();
+                        this.currentStudent = studentService.getStudentById("STU101");
+                        System.out.println("[SUCCESS] Reloaded live records from MySQL database.");
+                    } catch (SQLException e) {
+                        System.out.println("[ERROR] Failed to reload from MySQL: " + e.getMessage());
+                    }
+                } else {
+                    System.out.println("[INFO] MySQL is offline (" + DBConnection.getLastError() + ").");
                 }
                 break;
             case 4:
@@ -932,20 +1411,38 @@ public class BookExchangeSystem {
         }
     }
 
-    private void handleSaveData() {
-        System.out.println("\n--- Saving All Data to Files ---");
+    private void handleSaveAndExit() {
+        System.out.println("\n--- Saving All Data & Shutting Down Daemons ---");
         try {
             dataStore.saveToFiles();
-            System.out.println("[SUCCESS] All data saved to CSV files in data/ directory.");
-            System.out.printf("  Students: %d | Books: %d | Requests: %d | Ratings: %d%n",
+            System.out.println("[SUCCESS] Saved CSV datasets and binary metadata (data/metadata.dat).");
+            System.out.printf("  Students: %d | Books: %d | Requests: %d | Ratings: %d | Storage: %s%n",
                     studentService.getAllStudents().size(),
                     bookService.getAllBooks().size(),
                     exchangeService.getAllRequests().size(),
-                    ratingService.getAllReviews().size());
+                    ratingService.getAllReviews().size(),
+                    dataStore.isDatabaseConnected() ? "MySQL (Synced)" : "CSV Fallback");
         } catch (IOException e) {
-            System.out.println("[ERROR] Failed to save data: " + e.getMessage());
-            System.out.println("[WARNING] Data save was incomplete. Check error above.");
+            System.out.println("[ERROR] Failed to save CSV/metadata files: " + e.getMessage());
         }
+
+        if (autoSaveManager != null) {
+            autoSaveManager.shutdown();
+            try {
+                autoSaveManager.join(1500);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        if (notificationWorker != null) {
+            notificationWorker.shutdown();
+            try {
+                notificationWorker.join(1500);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        System.out.println("\nThank you for using BookLoop! Happy studying and exchanging.");
     }
 
     private void displayBookListBrief(String title, List<Book> books) {

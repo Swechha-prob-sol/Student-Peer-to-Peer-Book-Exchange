@@ -1,4 +1,4 @@
 id,senderId,receiverId,bookId,text,timestamp,read
-MSG501,STU104,STU101,BK205,"Hi Aarav, is the Russell & Norvig AI book still available for exchange near the library?",2026-11-12 14:20,false
 MSG502,STU103,STU101,BK210,Can we meet outside the CSE department around 4 PM today for the Java book?,2026-11-11 11:05,true
 MSG503,STU101,STU103,BK210,"Sure Rohan, 4 PM outside the CSE block works for me!",2026-11-11 11:18,false
+MSG501,STU104,STU101,BK205,"Hi Aarav, is the Russell & Norvig AI book still available for exchange near the library?",2026-11-12 14:20,false

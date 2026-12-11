@@ -3,6 +3,11 @@ package com.bookloop.data;
 import com.bookloop.db.DBConnection;
 import com.bookloop.model.*;
 import com.bookloop.persistence.FileStorageManager;
+import com.bookloop.service.BookService;
+import com.bookloop.service.ExchangeService;
+import com.bookloop.service.MessageService;
+import com.bookloop.service.RatingService;
+import com.bookloop.service.StudentService;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -60,6 +65,11 @@ public class DummyData {
 
     public static synchronized void resetToDefault(DataStore store) {
         store.clearAll();
+        StudentService.resetIdCounter();
+        BookService.resetIdCounter();
+        ExchangeService.resetIdCounter();
+        RatingService.resetIdCounter();
+        MessageService.resetIdCounter();
         FileStorageManager.deleteAllDataFiles();
         isInitialized = false;
 

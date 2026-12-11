@@ -8,6 +8,12 @@ import com.bookloop.model.Rating;
 import com.bookloop.model.RequestStatus;
 import com.bookloop.model.Student;
 import com.bookloop.persistence.FileStorageManager;
+import com.bookloop.service.BookService;
+import com.bookloop.service.ExchangeService;
+import com.bookloop.service.MessageService;
+import com.bookloop.service.RatingService;
+import com.bookloop.service.StudentService;
+import com.bookloop.threading.NotificationQueue;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -42,6 +48,7 @@ public class DataStore {
 
     private volatile boolean databaseConnected = false;
     private volatile boolean syncToDatabaseEnabled = true;
+    private volatile NotificationQueue notificationQueue;
 
     private DataStore() {
     }
@@ -53,8 +60,28 @@ public class DataStore {
         return instance;
     }
 
+    public void setNotificationQueue(NotificationQueue notificationQueue) {
+        this.notificationQueue = notificationQueue;
+    }
+
+    public NotificationQueue getNotificationQueue() {
+        return notificationQueue;
+    }
+
+    public void publishNotification(String eventType, String targetStudentId, String bookId, String message) {
+        NotificationQueue q = this.notificationQueue;
+        if (q == null || q.isClosed()) {
+            return;
+        }
+        try {
+            q.put(new NotificationQueue.NotificationEvent(eventType, targetStudentId, bookId, message));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     // loads everything from csv files into memory, returns false agar files nhi mili
-    public boolean loadFromFiles() throws IOException {
+    public synchronized boolean loadFromFiles() throws IOException {
         if (!FileStorageManager.savedDataExists()) {
             return false;
         }
@@ -92,9 +119,30 @@ public class DataStore {
         List<Message> loadedMessages = FileStorageManager.loadMessages();
         messagesList.addAll(loadedMessages);
 
+        syncServiceCountersFromStore();
+        try {
+            int[] meta = FileStorageManager.loadMetadata();
+            if (meta != null && meta.length >= 4) {
+                StudentService.setNextStudentIdNum(Math.max(StudentService.getNextStudentIdNum(), meta[0]));
+                BookService.setNextBookIdNum(Math.max(BookService.getNextBookIdNum(), meta[1]));
+                ExchangeService.setNextRequestIdNum(Math.max(ExchangeService.getNextRequestIdNum(), meta[2]));
+                RatingService.setNextRatingIdNum(Math.max(RatingService.getNextRatingIdNum(), meta[3]));
+            }
+        } catch (IOException ignored) {
+            // Optional metadata file absent or unreadable; ID counters remain synced from loaded records.
+        }
+
         logActivity("Loaded " + studentsMap.size() + " students, " + booksMap.size() +
                 " books, " + requestsMap.size() + " requests from files.");
         return true;
+    }
+
+    private void syncServiceCountersFromStore() {
+        StudentService.syncIdCounter(studentsMap.values());
+        BookService.syncIdCounter(booksMap.values());
+        ExchangeService.syncIdCounter(requestsMap.values());
+        RatingService.syncIdCounter(ratingsList);
+        MessageService.syncIdCounter(messagesList);
     }
 
     public boolean isDatabaseConnected() {
@@ -150,55 +198,58 @@ public class DataStore {
             ratingsList.addAll(loadedRatings);
             wishlistsByStudent.putAll(loadedWishlists);
             messagesList.addAll(loadedMessages);
+            syncServiceCountersFromStore();
 
             logActivity("Loaded " + studentsMap.size() + " students, " + booksMap.size() +
                     " books, " + requestsMap.size() + " requests from MySQL.");
         }
     }
 
-    public void saveToDatabase() throws SQLException {
-        synchronized (this) {
-            for (Student s : getAllStudents()) {
-                studentDAO.insert(s);
+    public synchronized void saveToDatabase() throws SQLException {
+        for (Student s : getAllStudents()) {
+            studentDAO.insert(s);
+        }
+        for (Book b : getAllBooks()) {
+            bookDAO.insert(b);
+        }
+        for (ExchangeRequest r : getAllRequests()) {
+            requestDAO.insert(r);
+        }
+        for (Rating r : ratingsList) {
+            ratingDAO.insert(r);
+        }
+        for (Map.Entry<String, LinkedHashSet<String>> entry : wishlistsByStudent.entrySet()) {
+            for (String bookId : entry.getValue()) {
+                wishlistDAO.insert(entry.getKey(), bookId);
             }
-            for (Book b : getAllBooks()) {
-                bookDAO.insert(b);
-            }
-            for (ExchangeRequest r : getAllRequests()) {
-                requestDAO.insert(r);
-            }
-            for (Rating r : ratingsList) {
-                ratingDAO.insert(r);
-            }
-            for (Map.Entry<String, LinkedHashSet<String>> entry : wishlistsByStudent.entrySet()) {
-                for (String bookId : entry.getValue()) {
-                    wishlistDAO.insert(entry.getKey(), bookId);
-                }
-            }
-            for (Message m : messagesList) {
-                messageDAO.insert(m);
-            }
+        }
+        for (Message m : messagesList) {
+            messageDAO.insert(m);
         }
     }
 
-    public void saveToFiles() throws IOException {
-        synchronized (this) {
-            try {
-                FileStorageManager.saveStudents(getAllStudents());
-                FileStorageManager.saveBooks(getAllBooks());
-                FileStorageManager.saveRequests(getAllRequests());
-                FileStorageManager.saveRatings(new ArrayList<>(ratingsList));
-                FileStorageManager.saveWishlists(wishlistsByStudent);
-                FileStorageManager.saveMessages(new ArrayList<>(messagesList));
-                logActivity("All data saved to files successfully.");
-            } catch (IOException e) {
-                logActivity("Data save attempt failed.");
-                throw e;
-            }
+    public synchronized void saveToFiles() throws IOException {
+        try {
+            FileStorageManager.saveStudents(getAllStudents());
+            FileStorageManager.saveBooks(getAllBooks());
+            FileStorageManager.saveRequests(getAllRequests());
+            FileStorageManager.saveRatings(new ArrayList<>(ratingsList));
+            FileStorageManager.saveWishlists(wishlistsByStudent);
+            FileStorageManager.saveMessages(new ArrayList<>(messagesList));
+            FileStorageManager.saveMetadata(
+                    StudentService.getNextStudentIdNum(),
+                    BookService.getNextBookIdNum(),
+                    ExchangeService.getNextRequestIdNum(),
+                    RatingService.getNextRatingIdNum()
+            );
+            logActivity("All data saved to files successfully.");
+        } catch (IOException e) {
+            logActivity("Data save attempt failed.");
+            throw e;
         }
     }
 
-    public boolean addStudent(Student student) {
+    public synchronized boolean addStudent(Student student) {
         if (student == null || student.getId() == null) return false;
         String emailLower = student.getEmail().toLowerCase().trim();
         if (registeredEmails.contains(emailLower)) {
@@ -217,7 +268,7 @@ public class DataStore {
         return true;
     }
 
-    public boolean updateStudent(Student student) {
+    public synchronized boolean updateStudent(Student student) {
         if (student == null || student.getId() == null || !studentsMap.containsKey(student.getId())) {
             return false;
         }
@@ -232,12 +283,12 @@ public class DataStore {
         return true;
     }
 
-    public Student getStudent(String id) {
+    public synchronized Student getStudent(String id) {
         if (id == null) return null;
         return studentsMap.get(id.trim());
     }
 
-    public Student getStudentByEmail(String email) {
+    public synchronized Student getStudentByEmail(String email) {
         if (email == null) return null;
         for (Student s : studentsMap.values()) {
             if (s.getEmail().equalsIgnoreCase(email.trim())) {
@@ -247,15 +298,15 @@ public class DataStore {
         return null;
     }
 
-    public List<Student> getAllStudents() {
+    public synchronized List<Student> getAllStudents() {
         return new ArrayList<>(studentsMap.values());
     }
 
-    public boolean isEmailRegistered(String email) {
+    public synchronized boolean isEmailRegistered(String email) {
         return email != null && registeredEmails.contains(email.toLowerCase().trim());
     }
 
-    public boolean addBook(Book book) {
+    public synchronized boolean addBook(Book book) {
         if (book == null || book.getId() == null) return false;
 
         booksMap.put(book.getId(), book);
@@ -273,16 +324,16 @@ public class DataStore {
         return true;
     }
 
-    public Book getBook(String id) {
+    public synchronized Book getBook(String id) {
         if (id == null) return null;
         return booksMap.get(id.trim());
     }
 
-    public List<Book> getAllBooks() {
+    public synchronized List<Book> getAllBooks() {
         return new ArrayList<>(booksMap.values());
     }
 
-    public List<Book> getActiveBooks() {
+    public synchronized List<Book> getActiveBooks() {
         List<Book> active = new ArrayList<>();
         for (Book b : booksMap.values()) {
             if (b.isAvailable()) {
@@ -292,11 +343,13 @@ public class DataStore {
         return active;
     }
 
-    public boolean updateBook(Book updatedBook) {
+    public synchronized boolean updateBook(Book updatedBook) {
         if (updatedBook == null || !booksMap.containsKey(updatedBook.getId())) {
             return false;
         }
         booksMap.put(updatedBook.getId(), updatedBook);
+        uniqueSubjects.add(updatedBook.getSubject());
+        uniqueAuthors.add(updatedBook.getAuthor());
         if (shouldSyncDb()) {
             try {
                 bookDAO.update(updatedBook);
@@ -308,7 +361,7 @@ public class DataStore {
         return true;
     }
 
-    public boolean deleteBook(String id) {
+    public synchronized boolean deleteBook(String id) {
         if (id == null || !booksMap.containsKey(id)) {
             return false;
         }
@@ -324,15 +377,19 @@ public class DataStore {
         return true;
     }
 
-    public Set<String> getUniqueSubjects() {
-        return Collections.unmodifiableSet(uniqueSubjects);
+    public synchronized Set<String> getUniqueSubjects() {
+        TreeSet<String> snapshot = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        snapshot.addAll(uniqueSubjects);
+        return Collections.unmodifiableSet(snapshot);
     }
 
-    public Set<String> getUniqueAuthors() {
-        return Collections.unmodifiableSet(uniqueAuthors);
+    public synchronized Set<String> getUniqueAuthors() {
+        TreeSet<String> snapshot = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        snapshot.addAll(uniqueAuthors);
+        return Collections.unmodifiableSet(snapshot);
     }
 
-    public boolean addRequest(ExchangeRequest request) {
+    public synchronized boolean addRequest(ExchangeRequest request) {
         if (request == null || request.getId() == null) return false;
         requestsMap.put(request.getId(), request);
         if (shouldSyncDb()) {
@@ -346,7 +403,7 @@ public class DataStore {
         return true;
     }
 
-    public boolean updateRequest(ExchangeRequest request) {
+    public synchronized boolean updateRequest(ExchangeRequest request) {
         if (request == null || request.getId() == null || !requestsMap.containsKey(request.getId())) {
             return false;
         }
@@ -361,7 +418,7 @@ public class DataStore {
         return true;
     }
 
-    public void syncAcceptRequest(ExchangeRequest request, Book targetBook) {
+    public synchronized void syncAcceptRequest(ExchangeRequest request, Book targetBook) {
         if (!shouldSyncDb() || request == null) return;
         try {
             requestDAO.acceptRequestTransaction(request, targetBook);
@@ -370,7 +427,7 @@ public class DataStore {
         }
     }
 
-    public void syncCancelRequest(ExchangeRequest request, Book bookToReactivate) {
+    public synchronized void syncCancelRequest(ExchangeRequest request, Book bookToReactivate) {
         if (!shouldSyncDb() || request == null) return;
         try {
             requestDAO.cancelRequestTransaction(request, bookToReactivate);
@@ -379,8 +436,8 @@ public class DataStore {
         }
     }
 
-    public void syncCompleteExchange(ExchangeRequest request, Book targetBook, Book offeredBook,
-                                     Student seller, Student requester) {
+    public synchronized void syncCompleteExchange(ExchangeRequest request, Book targetBook, Book offeredBook,
+                                                  Student seller, Student requester) {
         if (!shouldSyncDb() || request == null) return;
         try {
             requestDAO.completeExchangeTransaction(request, targetBook, offeredBook, seller, requester);
@@ -389,16 +446,16 @@ public class DataStore {
         }
     }
 
-    public ExchangeRequest getRequest(String id) {
+    public synchronized ExchangeRequest getRequest(String id) {
         if (id == null) return null;
         return requestsMap.get(id.trim());
     }
 
-    public List<ExchangeRequest> getAllRequests() {
+    public synchronized List<ExchangeRequest> getAllRequests() {
         return new ArrayList<>(requestsMap.values());
     }
 
-    public List<ExchangeRequest> getRequestsForSeller(String sellerId) {
+    public synchronized List<ExchangeRequest> getRequestsForSeller(String sellerId) {
         List<ExchangeRequest> res = new ArrayList<>();
         for (ExchangeRequest req : requestsMap.values()) {
             if (req.getSellerId().equalsIgnoreCase(sellerId)) {
@@ -409,7 +466,7 @@ public class DataStore {
         return res;
     }
 
-    public List<ExchangeRequest> getRequestsByRequester(String requesterId) {
+    public synchronized List<ExchangeRequest> getRequestsByRequester(String requesterId) {
         List<ExchangeRequest> res = new ArrayList<>();
         for (ExchangeRequest req : requestsMap.values()) {
             if (req.getRequesterId().equalsIgnoreCase(requesterId)) {
@@ -420,7 +477,7 @@ public class DataStore {
         return res;
     }
 
-    public void addRating(Rating rating) {
+    public synchronized void addRating(Rating rating) {
         if (rating == null) return;
         ratingsList.add(rating);
         Student seller = getStudent(rating.getSellerId());
@@ -440,7 +497,7 @@ public class DataStore {
         logActivity("Review submitted for seller " + rating.getSellerId() + ": " + rating.getRating() + "★");
     }
 
-    public List<Rating> getRatingsForSeller(String sellerId) {
+    public synchronized List<Rating> getRatingsForSeller(String sellerId) {
         List<Rating> res = new ArrayList<>();
         for (Rating r : ratingsList) {
             if (r.getSellerId().equalsIgnoreCase(sellerId)) {
@@ -450,11 +507,11 @@ public class DataStore {
         return res;
     }
 
-    public List<Rating> getAllRatings() {
-        return Collections.unmodifiableList(ratingsList);
+    public synchronized List<Rating> getAllRatings() {
+        return Collections.unmodifiableList(new ArrayList<>(ratingsList));
     }
 
-    public int purgeClosedRequests(String studentId) {
+    public synchronized int purgeClosedRequests(String studentId) {
         if (studentId == null) return 0;
         int removed = 0;
         Iterator<Map.Entry<String, ExchangeRequest>> it = requestsMap.entrySet().iterator();
@@ -482,7 +539,7 @@ public class DataStore {
         return removed;
     }
 
-    public boolean addToWishlist(String studentId, String bookId) {
+    public synchronized boolean addToWishlist(String studentId, String bookId) {
         if (studentId == null || bookId == null) return false;
         LinkedHashSet<String> list = wishlistsByStudent.computeIfAbsent(
                 studentId.trim(), k -> new LinkedHashSet<>());
@@ -500,7 +557,7 @@ public class DataStore {
         return added;
     }
 
-    public boolean removeFromWishlist(String studentId, String bookId) {
+    public synchronized boolean removeFromWishlist(String studentId, String bookId) {
         if (studentId == null || bookId == null) return false;
         LinkedHashSet<String> list = wishlistsByStudent.get(studentId.trim());
         if (list == null) return false;
@@ -518,13 +575,13 @@ public class DataStore {
         return removed;
     }
 
-    public Set<String> getWishlistBookIds(String studentId) {
+    public synchronized Set<String> getWishlistBookIds(String studentId) {
         if (studentId == null) return Collections.emptySet();
         LinkedHashSet<String> list = wishlistsByStudent.get(studentId.trim());
         return list == null ? Collections.emptySet() : Collections.unmodifiableSet(new LinkedHashSet<>(list));
     }
 
-    public Map<String, LinkedHashSet<String>> getAllWishlists() {
+    public synchronized Map<String, LinkedHashSet<String>> getAllWishlists() {
         Map<String, LinkedHashSet<String>> copy = new HashMap<>();
         for (Map.Entry<String, LinkedHashSet<String>> e : wishlistsByStudent.entrySet()) {
             copy.put(e.getKey(), new LinkedHashSet<>(e.getValue()));
@@ -532,7 +589,7 @@ public class DataStore {
         return copy;
     }
 
-    public List<String> getWatchersForBook(String bookId) {
+    public synchronized List<String> getWatchersForBook(String bookId) {
         List<String> watchers = new ArrayList<>();
         if (bookId == null) return watchers;
         String target = bookId.trim();
@@ -544,7 +601,40 @@ public class DataStore {
         return watchers;
     }
 
-    public void addMessage(Message message) {
+    /**
+     * Finds students who either directly watch {@code bookId} or have a book with a matching
+     * subject/category on their wishlist (excluding {@code excludeStudentId}).
+     */
+    public synchronized Set<String> getWatchersForBookOrSubject(String bookId, String subject,
+                                                               String category, String excludeStudentId) {
+        Set<String> watchers = new LinkedHashSet<>();
+        for (Map.Entry<String, LinkedHashSet<String>> entry : wishlistsByStudent.entrySet()) {
+            String studentId = entry.getKey();
+            if (excludeStudentId != null && excludeStudentId.equalsIgnoreCase(studentId)) {
+                continue;
+            }
+            for (String wishedId : entry.getValue()) {
+                if (bookId != null && bookId.equalsIgnoreCase(wishedId)) {
+                    watchers.add(studentId);
+                    break;
+                }
+                Book wishedBook = booksMap.get(wishedId);
+                if (wishedBook != null) {
+                    boolean sameSubject = subject != null && !subject.trim().isEmpty()
+                            && subject.equalsIgnoreCase(wishedBook.getSubject());
+                    boolean sameCategory = category != null && !category.trim().isEmpty()
+                            && category.equalsIgnoreCase(wishedBook.getCategory());
+                    if (sameSubject || sameCategory) {
+                        watchers.add(studentId);
+                        break;
+                    }
+                }
+            }
+        }
+        return watchers;
+    }
+
+    public synchronized void addMessage(Message message) {
         if (message == null || message.getId() == null) return;
         messagesList.add(message);
         if (shouldSyncDb()) {
@@ -557,7 +647,7 @@ public class DataStore {
         logActivity("Message sent from " + message.getSenderId() + " to " + message.getReceiverId());
     }
 
-    public void syncMarkConversationRead(String readerId, String otherStudentId) {
+    public synchronized void syncMarkConversationRead(String readerId, String otherStudentId) {
         if (!shouldSyncDb()) return;
         try {
             messageDAO.markConversationRead(readerId, otherStudentId);
@@ -566,11 +656,11 @@ public class DataStore {
         }
     }
 
-    public List<Message> getAllMessages() {
-        return Collections.unmodifiableList(messagesList);
+    public synchronized List<Message> getAllMessages() {
+        return Collections.unmodifiableList(new ArrayList<>(messagesList));
     }
 
-    public void recordRecentlyViewed(String studentId, String bookId) {
+    public synchronized void recordRecentlyViewed(String studentId, String bookId) {
         if (studentId == null || bookId == null) return;
         ArrayDeque<String> deque = recentlyViewedByStudent.computeIfAbsent(
                 studentId.trim(), k -> new ArrayDeque<>());
@@ -582,13 +672,13 @@ public class DataStore {
         }
     }
 
-    public List<String> getRecentlyViewedBookIds(String studentId) {
+    public synchronized List<String> getRecentlyViewedBookIds(String studentId) {
         if (studentId == null) return Collections.emptyList();
         ArrayDeque<String> deque = recentlyViewedByStudent.get(studentId.trim());
         return deque == null ? Collections.emptyList() : new ArrayList<>(deque);
     }
 
-    public void recordSearchKeyword(String keyword) {
+    public synchronized void recordSearchKeyword(String keyword) {
         if (keyword == null || keyword.trim().isEmpty()) return;
         String trimmed = keyword.trim();
         recentSearches.remove(trimmed);
@@ -602,22 +692,22 @@ public class DataStore {
         recentSearches.add(trimmed);
     }
 
-    public List<String> getRecentSearches() {
+    public synchronized List<String> getRecentSearches() {
         return Collections.unmodifiableList(new ArrayList<>(recentSearches));
     }
 
-    public void logActivity(String log) {
+    public synchronized void logActivity(String log) {
         activityLog.add(0, "[" + new Date() + "] " + log);
         if (activityLog.size() > 50) {
             activityLog.remove(activityLog.size() - 1);
         }
     }
 
-    public List<String> getActivityLog() {
-        return Collections.unmodifiableList(activityLog);
+    public synchronized List<String> getActivityLog() {
+        return Collections.unmodifiableList(new ArrayList<>(activityLog));
     }
 
-    public void clearAll() {
+    public synchronized void clearAll() {
         studentsMap.clear();
         booksMap.clear();
         requestsMap.clear();

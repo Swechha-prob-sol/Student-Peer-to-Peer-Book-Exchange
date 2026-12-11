@@ -2,20 +2,55 @@ package com.bookloop.service;
 
 import com.bookloop.data.DataStore;
 import com.bookloop.model.*;
+import com.bookloop.util.StringUtils;
 import com.bookloop.util.ValidationUtil;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.PriorityQueue;
 
 // buy aur exchange requests ke 5 steps manage krta h
 public class ExchangeService {
+    public static final int DEFAULT_NEXT_ID = 307;
     private final DataStore store;
-    private static int nextRequestIdNum = 307;
+    private static int nextRequestIdNum = DEFAULT_NEXT_ID;
 
     public ExchangeService(DataStore store) {
         this.store = store;
+    }
+
+    public static synchronized int getNextRequestIdNum() {
+        return nextRequestIdNum;
+    }
+
+    public static synchronized void setNextRequestIdNum(int nextId) {
+        nextRequestIdNum = Math.max(DEFAULT_NEXT_ID, nextId);
+    }
+
+    public static synchronized void resetIdCounter() {
+        nextRequestIdNum = DEFAULT_NEXT_ID;
+    }
+
+    public static synchronized void syncIdCounter(Collection<ExchangeRequest> requests) {
+        int maxNum = DEFAULT_NEXT_ID - 1;
+        if (requests != null) {
+            for (ExchangeRequest r : requests) {
+                if (r != null) {
+                    maxNum = Math.max(maxNum, StringUtils.extractNumericSuffix(r.getId(), "REQ", maxNum));
+                }
+            }
+        }
+        nextRequestIdNum = Math.max(nextRequestIdNum, maxNum + 1);
+    }
+
+    private static synchronized String allocateNextRequestId(DataStore store) {
+        while (store.getRequest("REQ" + nextRequestIdNum) != null) {
+            nextRequestIdNum++;
+        }
+        return "REQ" + (nextRequestIdNum++);
     }
 
     // student jab seller ko buy/exchange req bhejta h
@@ -24,147 +59,187 @@ public class ExchangeService {
         if (requester == null) {
             throw new IllegalArgumentException("Requester must be a valid registered student.");
         }
-        Book book = store.getBook(bookId);
-        if (book == null) {
-            throw new IllegalArgumentException("The requested book does not exist: " + bookId);
-        }
-        if (!book.isAvailable()) {
-            throw new IllegalStateException("Book is currently unavailable for requests: " + book.getStatus());
-        }
-
-        // khud ki book pe req nhi dal skte + basic checks
-        ValidationUtil.validateExchangeRequest(bookId, book.getSellerId(), requester.getId(), requestType, offeredBookId);
-
-        String offeredTitle = "";
-        if ("Exchange".equalsIgnoreCase(requestType) && offeredBookId != null && !offeredBookId.trim().isEmpty()) {
-            Book offered = store.getBook(offeredBookId.trim());
-            if (offered == null) {
-                throw new IllegalArgumentException("Offered exchange book does not exist: " + offeredBookId);
+        synchronized (store) {
+            Book book = store.getBook(bookId);
+            if (book == null) {
+                throw new IllegalArgumentException("The requested book does not exist: " + bookId);
             }
-            if (!offered.getSellerId().equalsIgnoreCase(requester.getId())) {
-                throw new SecurityException("You can only offer books that belong to your personal listings.");
+            if (!book.isAvailable()) {
+                throw new IllegalStateException("Book is currently unavailable for requests: " + book.getStatus());
             }
-            offeredTitle = offered.getTitle();
+
+            // khud ki book pe req nhi dal skte + basic checks
+            ValidationUtil.validateExchangeRequest(bookId, book.getSellerId(), requester.getId(), requestType, offeredBookId);
+
+            String offeredTitle = "";
+            if ("Exchange".equalsIgnoreCase(requestType) && offeredBookId != null && !offeredBookId.trim().isEmpty()) {
+                Book offered = store.getBook(offeredBookId.trim());
+                if (offered == null) {
+                    throw new IllegalArgumentException("Offered exchange book does not exist: " + offeredBookId);
+                }
+                if (!offered.getSellerId().equalsIgnoreCase(requester.getId())) {
+                    throw new SecurityException("You can only offer books that belong to your personal listings.");
+                }
+                offeredTitle = offered.getTitle();
+            }
+
+            String requestId = allocateNextRequestId(store);
+            String date = LocalDate.now().toString();
+
+            ExchangeRequest request = new ExchangeRequest(
+                    requestId, book.getId(), book.getTitle(), book.getPrice(),
+                    book.getSellerId(), book.getSellerName(), requester.getId(),
+                    requester.getName(), requestType, offeredBookId, offeredTitle,
+                    date, RequestStatus.PENDING, ExchangeRequest.STEP_REQUEST_SENT, notes
+            );
+
+            store.addRequest(request);
+            return request;
         }
-
-        while (store.getRequest("REQ" + nextRequestIdNum) != null) {
-            nextRequestIdNum++;
-        }
-        String requestId = "REQ" + (nextRequestIdNum++);
-        String date = LocalDate.now().toString();
-
-        ExchangeRequest request = new ExchangeRequest(
-                requestId, book.getId(), book.getTitle(), book.getPrice(),
-                book.getSellerId(), book.getSellerName(), requester.getId(),
-                requester.getName(), requestType, offeredBookId, offeredTitle,
-                date, RequestStatus.PENDING, ExchangeRequest.STEP_REQUEST_SENT, notes
-        );
-
-        store.addRequest(request);
-        return request;
     }
 
     public boolean acceptRequest(String requestId, String sellerId) {
-        ExchangeRequest request = store.getRequest(requestId);
-        if (request == null) return false;
-        if (!request.getSellerId().equalsIgnoreCase(sellerId)) {
-            throw new SecurityException("Unauthorized: Only the seller can accept this request.");
-        }
-        if (request.getStatus() != RequestStatus.PENDING) {
-            throw new IllegalStateException("Only pending requests can be accepted.");
+        ExchangeRequest request;
+        synchronized (store) {
+            request = store.getRequest(requestId);
+            if (request == null) return false;
+            if (!request.getSellerId().equalsIgnoreCase(sellerId)) {
+                throw new SecurityException("Unauthorized: Only the seller can accept this request.");
+            }
+            if (request.getStatus() != RequestStatus.PENDING) {
+                throw new IllegalStateException("Only pending requests can be accepted.");
+            }
+
+            Book book = store.getBook(request.getBookId());
+            if (book == null || !book.isAvailable()) {
+                throw new IllegalStateException("Cannot accept request: target book is no longer Active.");
+            }
+
+            request.processStatusUpdate(RequestStatus.ACCEPTED);
+            request.setTrackingStep(ExchangeRequest.STEP_ACCEPTED);
+            book.setStatus("Pending");
+            store.syncAcceptRequest(request, book);
+
+            store.logActivity("Request [" + requestId + "] accepted by seller " + request.getSellerName());
         }
 
-        Book book = store.getBook(request.getBookId());
-        if (book == null || !book.isAvailable()) {
-            throw new IllegalStateException("Cannot accept request: target book is no longer Active.");
-        }
-
-        request.processStatusUpdate(RequestStatus.ACCEPTED);
-        request.setTrackingStep(ExchangeRequest.STEP_ACCEPTED);
-        book.setStatus("Pending");
-        store.syncAcceptRequest(request, book);
-
-        store.logActivity("Request [" + requestId + "] accepted by seller " + request.getSellerName());
+        store.publishNotification("REQUEST_ACCEPTED", request.getRequesterId(), request.getBookId(),
+                "Your " + request.getRequestType() + " request [" + request.getId()
+                + "] for \"" + request.getBookTitle() + "\" was accepted by " + request.getSellerName() + ".");
         return true;
     }
 
     public boolean rejectRequest(String requestId, String sellerId) {
-        ExchangeRequest request = store.getRequest(requestId);
-        if (request == null) return false;
-        if (!request.getSellerId().equalsIgnoreCase(sellerId)) {
-            throw new SecurityException("Unauthorized: Only the seller can reject this request.");
-        }
-        if (request.getStatus() != RequestStatus.PENDING) {
-            throw new IllegalStateException("Only pending requests can be rejected.");
-        }
+        synchronized (store) {
+            ExchangeRequest request = store.getRequest(requestId);
+            if (request == null) return false;
+            if (!request.getSellerId().equalsIgnoreCase(sellerId)) {
+                throw new SecurityException("Unauthorized: Only the seller can reject this request.");
+            }
+            if (request.getStatus() != RequestStatus.PENDING) {
+                throw new IllegalStateException("Only pending requests can be rejected.");
+            }
 
-        request.processStatusUpdate(RequestStatus.REJECTED);
-        store.updateRequest(request);
-        store.logActivity("Request [" + requestId + "] rejected by seller.");
-        return true;
+            request.processStatusUpdate(RequestStatus.REJECTED);
+            store.updateRequest(request);
+            store.logActivity("Request [" + requestId + "] rejected by seller.");
+            return true;
+        }
     }
 
     public boolean cancelRequest(String requestId, String requesterId) {
-        ExchangeRequest request = store.getRequest(requestId);
-        if (request == null) return false;
-        if (!request.getRequesterId().equalsIgnoreCase(requesterId)) {
-            throw new SecurityException("Unauthorized: You can only cancel requests you created.");
-        }
-        if (request.getStatus() == RequestStatus.COMPLETED) {
-            throw new IllegalStateException("Cannot cancel a completed transaction.");
+        Book reactivatedBook = null;
+        List<String> watchers = Collections.emptyList();
+        synchronized (store) {
+            ExchangeRequest request = store.getRequest(requestId);
+            if (request == null) return false;
+            if (!request.getRequesterId().equalsIgnoreCase(requesterId)) {
+                throw new SecurityException("Unauthorized: You can only cancel requests you created.");
+            }
+            if (request.getStatus() == RequestStatus.COMPLETED) {
+                throw new IllegalStateException("Cannot cancel a completed transaction.");
+            }
+
+            boolean wasAccepted = (request.getStatus() == RequestStatus.ACCEPTED);
+            request.processStatusUpdate(RequestStatus.CANCELLED);
+            if (wasAccepted) {
+                Book book = store.getBook(request.getBookId());
+                if (book != null && "Pending".equalsIgnoreCase(book.getStatus())) {
+                    book.setStatus("Active");
+                    reactivatedBook = book;
+                    watchers = store.getWatchersForBook(book.getId());
+                }
+            }
+            store.syncCancelRequest(request, reactivatedBook);
+            store.logActivity("Request [" + requestId + "] cancelled by requester.");
         }
 
-        boolean wasAccepted = (request.getStatus() == RequestStatus.ACCEPTED);
-        request.processStatusUpdate(RequestStatus.CANCELLED);
-        Book reactivatedBook = null;
-        if (wasAccepted) {
-            Book book = store.getBook(request.getBookId());
-            if (book != null && "Pending".equalsIgnoreCase(book.getStatus())) {
-                book.setStatus("Active");
-                reactivatedBook = book;
+        if (reactivatedBook != null) {
+            if (!watchers.isEmpty()) {
+                for (String watcherId : watchers) {
+                    store.publishNotification("BOOK_REACTIVATED", watcherId, reactivatedBook.getId(),
+                            "Wishlist book [" + reactivatedBook.getId() + "] \""
+                            + reactivatedBook.getTitle() + "\" is Active again!");
+                }
+            } else {
+                store.publishNotification("BOOK_REACTIVATED", "ALL", reactivatedBook.getId(),
+                        "Book [" + reactivatedBook.getId() + "] \"" + reactivatedBook.getTitle()
+                        + "\" became Active again after request cancellation.");
             }
         }
-        store.syncCancelRequest(request, reactivatedBook);
-        store.logActivity("Request [" + requestId + "] cancelled by requester.");
         return true;
     }
 
     public boolean advanceStage(String requestId) {
-        ExchangeRequest request = store.getRequest(requestId);
-        if (request == null) return false;
+        ExchangeRequest request;
+        boolean advanced;
+        boolean completedNow = false;
+        synchronized (store) {
+            request = store.getRequest(requestId);
+            if (request == null) return false;
 
-        boolean advanced = request.advanceTrackingStep();
-        if (advanced && request.getTrackingStep() == ExchangeRequest.STEP_COMPLETED) {
-            boolean isExchange = "Exchange".equalsIgnoreCase(request.getRequestType());
-            Book book = store.getBook(request.getBookId());
-            if (book != null) {
-                book.setStatus(isExchange ? "Exchanged" : "Sold");
-            }
-            Student seller = store.getStudent(request.getSellerId());
-            if (seller != null) {
-                if (isExchange) {
-                    seller.incrementBooksExchanged();
-                } else {
-                    seller.incrementBooksSold();
+            advanced = request.advanceTrackingStep();
+            if (advanced && request.getTrackingStep() == ExchangeRequest.STEP_COMPLETED) {
+                completedNow = true;
+                boolean isExchange = "Exchange".equalsIgnoreCase(request.getRequestType());
+                Book book = store.getBook(request.getBookId());
+                if (book != null) {
+                    book.setStatus(isExchange ? "Exchanged" : "Sold");
                 }
-            }
-            Book offeredBook = null;
-            Student requester = null;
-            if (isExchange) {
-                if (request.getOfferedBookId() != null && !request.getOfferedBookId().trim().isEmpty()) {
-                    offeredBook = store.getBook(request.getOfferedBookId());
-                    if (offeredBook != null) {
-                        offeredBook.setStatus("Exchanged");
+                Student seller = store.getStudent(request.getSellerId());
+                if (seller != null) {
+                    if (isExchange) {
+                        seller.incrementBooksExchanged();
+                    } else {
+                        seller.incrementBooksSold();
                     }
                 }
-                requester = store.getStudent(request.getRequesterId());
-                if (requester != null) {
-                    requester.incrementBooksExchanged();
+                Book offeredBook = null;
+                Student requester = null;
+                if (isExchange) {
+                    if (request.getOfferedBookId() != null && !request.getOfferedBookId().trim().isEmpty()) {
+                        offeredBook = store.getBook(request.getOfferedBookId());
+                        if (offeredBook != null) {
+                            offeredBook.setStatus("Exchanged");
+                        }
+                    }
+                    requester = store.getStudent(request.getRequesterId());
+                    if (requester != null) {
+                        requester.incrementBooksExchanged();
+                    }
                 }
+                store.syncCompleteExchange(request, book, offeredBook, seller, requester);
+            } else if (advanced) {
+                store.updateRequest(request);
             }
-            store.syncCompleteExchange(request, book, offeredBook, seller, requester);
-        } else if (advanced) {
-            store.updateRequest(request);
+        }
+
+        if (completedNow) {
+            store.publishNotification("EXCHANGE_COMPLETED", request.getRequesterId(), request.getBookId(),
+                    "Transaction [" + request.getId() + "] for \"" + request.getBookTitle() + "\" is completed!");
+            store.publishNotification("EXCHANGE_COMPLETED", request.getSellerId(), request.getBookId(),
+                    "Transaction [" + request.getId() + "] with " + request.getRequesterName()
+                    + " for \"" + request.getBookTitle() + "\" is completed!");
         }
         return advanced;
     }
