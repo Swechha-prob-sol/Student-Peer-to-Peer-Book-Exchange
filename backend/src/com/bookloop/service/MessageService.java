@@ -100,6 +100,9 @@ public class MessageService {
                 updated++;
             }
         }
+        if (updated > 0) {
+            store.syncMarkConversationRead(readerId, otherStudentId);
+        }
         return updated;
     }
 

@@ -167,11 +167,13 @@ public class BookExchangeSystem {
 
     private void printMainMenu() {
         System.out.println("\n--------------------------------------------------------------------------------");
-        System.out.printf("ACTIVE STUDENT: %s (%s) | %s Sem %d%n",
+        String persistenceMode = dataStore.isDatabaseConnected() ? "MySQL (Connected)" : "CSV Fallback (Offline)";
+        System.out.printf("ACTIVE STUDENT: %s (%s) | %s Sem %d | Storage: %s%n",
                 currentStudent != null ? currentStudent.getName() : "None",
                 currentStudent != null ? currentStudent.getId() : "N/A",
                 currentStudent != null ? currentStudent.getCollege() : "",
-                currentStudent != null ? currentStudent.getSemester() : 0);
+                currentStudent != null ? currentStudent.getSemester() : 0,
+                persistenceMode);
         System.out.println("--------------------------------------------------------------------------------");
         System.out.println(" === BOOK MARKETPLACE ===");
         System.out.println(" 1.  Browse All Available Books (Catalog)");

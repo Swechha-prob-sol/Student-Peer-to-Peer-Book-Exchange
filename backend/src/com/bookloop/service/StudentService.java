@@ -60,6 +60,7 @@ public class StudentService {
         student.setDepartment(department);
         student.setSemester(semester);
         student.setPhone(phone.trim());
+        store.updateStudent(student);
         store.logActivity("Updated profile for student " + student.getName() + " (" + student.getId() + ")");
         return student;
     }

@@ -53,7 +53,9 @@ public class RatingService {
                     && req.getRequesterId().equalsIgnoreCase(reviewer.getId())
                     && req.getStatus() == RequestStatus.COMPLETED
                     && req.getTrackingStep() == ExchangeRequest.STEP_COMPLETED) {
-                req.advanceTrackingStep(); // Advances from step 4 to step 5 (Review Submitted)
+                if (req.advanceTrackingStep()) { // Advances from step 4 to step 5 (Review Submitted)
+                    store.updateRequest(req);
+                }
             }
         }
         return rating;

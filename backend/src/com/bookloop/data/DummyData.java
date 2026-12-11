@@ -1,9 +1,13 @@
 package com.bookloop.data;
 
+import com.bookloop.db.DBConnection;
 import com.bookloop.model.*;
 import com.bookloop.persistence.FileStorageManager;
 
-// sample initial data dalne ke liye jab csv files nhi ho, aur reset ke liye bhi
+import java.io.IOException;
+import java.sql.SQLException;
+
+// sample initial data dalne ke liye jab db/csv empty ho, aur reset ke liye bhi
 public class DummyData {
 
     private static boolean isInitialized = false;
@@ -13,24 +17,43 @@ public class DummyData {
             return;
         }
 
+        if (DBConnection.isAvailable()) {
+            try {
+                DBConnection.initializeSchema();
+                store.setDatabaseConnected(true);
+                if (store.getDatabaseStudentCount() == 0) {
+                    System.out.println("[INFO] Connected to MySQL (bookloop). Database is empty; seeding baseline data...");
+                    populateBaselineData(store);
+                    store.saveToDatabase();
+                    store.logActivity("Auto-seeded baseline dataset into MySQL database.");
+                } else {
+                    System.out.println("[INFO] Connected to MySQL (bookloop). Loading live data from database...");
+                    store.loadFromDatabase();
+                }
+                isInitialized = true;
+                return;
+            } catch (SQLException e) {
+                DBConnection.markUnavailable(e.getMessage());
+                store.setDatabaseConnected(false);
+                // Fall back quietly to CSV persistence below.
+            }
+        } else {
+            store.setDatabaseConnected(false);
+        }
+
         try {
             if (store.loadFromFiles()) {
-                System.out.println("[INFO] Data loaded from saved files.");
+                System.out.println("[INFO] MySQL unavailable. Loaded data from CSV files.");
                 isInitialized = true;
                 return;
             }
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             System.err.println("[WARN] Could not load saved data: " + e.getMessage());
             System.out.println("[INFO] Falling back to dummy data...");
         }
 
         System.out.println("[INFO] No saved data found. Loading dummy data...");
-        populateStudents(store);
-        populateBooks(store);
-        populateRequests(store);
-        populateRatings(store);
-        populateWishlists(store);
-        populateMessages(store);
+        populateBaselineData(store);
 
         isInitialized = true;
     }
@@ -39,14 +62,46 @@ public class DummyData {
         store.clearAll();
         FileStorageManager.deleteAllDataFiles();
         isInitialized = false;
-        populateStudents(store);
-        populateBooks(store);
-        populateRequests(store);
-        populateRatings(store);
-        populateWishlists(store);
-        populateMessages(store);
+
+        if (store.isDatabaseConnected() || DBConnection.isAvailable()) {
+            try {
+                DBConnection.initializeSchema();
+                DBConnection.clearAllTables();
+                store.setDatabaseConnected(true);
+                populateBaselineData(store);
+                store.saveToDatabase();
+                isInitialized = true;
+                store.logActivity("System reset to baseline dummy dataset in MySQL successfully.");
+                return;
+            } catch (SQLException e) {
+                DBConnection.markUnavailable(e.getMessage());
+                store.setDatabaseConnected(false);
+            }
+        }
+
+        store.setDatabaseConnected(false);
+        populateBaselineData(store);
+        try {
+            store.saveToFiles();
+        } catch (IOException ignored) {
+            // In-memory store remains reset even if CSV export fails.
+        }
         isInitialized = true;
         store.logActivity("System reset to baseline dummy dataset successfully.");
+    }
+
+    private static void populateBaselineData(DataStore store) {
+        store.setSyncToDatabaseEnabled(false);
+        try {
+            populateStudents(store);
+            populateBooks(store);
+            populateRequests(store);
+            populateRatings(store);
+            populateWishlists(store);
+            populateMessages(store);
+        } finally {
+            store.setSyncToDatabaseEnabled(true);
+        }
     }
 
     private static void populateStudents(DataStore store) {

@@ -1,5 +1,6 @@
 package com.bookloop.data;
 
+import com.bookloop.dao.*;
 import com.bookloop.model.Book;
 import com.bookloop.model.ExchangeRequest;
 import com.bookloop.model.Message;
@@ -9,6 +10,7 @@ import com.bookloop.model.Student;
 import com.bookloop.persistence.FileStorageManager;
 
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.*;
 
 // Singleton in-memory store holding students, books, requests, ratings, wishlists, messages, and logs.
@@ -30,6 +32,16 @@ public class DataStore {
     private final List<Rating> ratingsList = new ArrayList<>();
     private final List<Message> messagesList = new ArrayList<>();
     private final List<String> activityLog = new ArrayList<>();
+
+    private final StudentDAO studentDAO = new StudentDAO();
+    private final BookDAO bookDAO = new BookDAO();
+    private final ExchangeRequestDAO requestDAO = new ExchangeRequestDAO();
+    private final RatingDAO ratingDAO = new RatingDAO();
+    private final WishlistDAO wishlistDAO = new WishlistDAO();
+    private final MessageDAO messageDAO = new MessageDAO();
+
+    private volatile boolean databaseConnected = false;
+    private volatile boolean syncToDatabaseEnabled = true;
 
     private DataStore() {
     }
@@ -85,6 +97,90 @@ public class DataStore {
         return true;
     }
 
+    public boolean isDatabaseConnected() {
+        return databaseConnected;
+    }
+
+    public void setDatabaseConnected(boolean databaseConnected) {
+        this.databaseConnected = databaseConnected;
+    }
+
+    public void setSyncToDatabaseEnabled(boolean enabled) {
+        this.syncToDatabaseEnabled = enabled;
+    }
+
+    private boolean shouldSyncDb() {
+        return databaseConnected && syncToDatabaseEnabled;
+    }
+
+    private void handleDbSyncError(String operation, SQLException e) {
+        logActivity("MySQL sync skipped during " + operation + ": " + e.getMessage());
+    }
+
+    public int getDatabaseStudentCount() throws SQLException {
+        return studentDAO.count();
+    }
+
+    public void loadFromDatabase() throws SQLException {
+        List<Student> loadedStudents = studentDAO.findAll();
+        List<Book> loadedBooks = bookDAO.findAll();
+        List<ExchangeRequest> loadedRequests = requestDAO.findAll();
+        List<Rating> loadedRatings = ratingDAO.findAll();
+        Map<String, LinkedHashSet<String>> loadedWishlists = wishlistDAO.findAll();
+        List<Message> loadedMessages = messageDAO.findAll();
+
+        synchronized (this) {
+            clearAll();
+
+            for (Student s : loadedStudents) {
+                studentsMap.put(s.getId(), s);
+                registeredEmails.add(s.getEmail().toLowerCase().trim());
+            }
+
+            for (Book b : loadedBooks) {
+                booksMap.put(b.getId(), b);
+                uniqueSubjects.add(b.getSubject());
+                uniqueAuthors.add(b.getAuthor());
+            }
+
+            for (ExchangeRequest r : loadedRequests) {
+                requestsMap.put(r.getId(), r);
+            }
+
+            ratingsList.addAll(loadedRatings);
+            wishlistsByStudent.putAll(loadedWishlists);
+            messagesList.addAll(loadedMessages);
+
+            logActivity("Loaded " + studentsMap.size() + " students, " + booksMap.size() +
+                    " books, " + requestsMap.size() + " requests from MySQL.");
+        }
+    }
+
+    public void saveToDatabase() throws SQLException {
+        synchronized (this) {
+            for (Student s : getAllStudents()) {
+                studentDAO.insert(s);
+            }
+            for (Book b : getAllBooks()) {
+                bookDAO.insert(b);
+            }
+            for (ExchangeRequest r : getAllRequests()) {
+                requestDAO.insert(r);
+            }
+            for (Rating r : ratingsList) {
+                ratingDAO.insert(r);
+            }
+            for (Map.Entry<String, LinkedHashSet<String>> entry : wishlistsByStudent.entrySet()) {
+                for (String bookId : entry.getValue()) {
+                    wishlistDAO.insert(entry.getKey(), bookId);
+                }
+            }
+            for (Message m : messagesList) {
+                messageDAO.insert(m);
+            }
+        }
+    }
+
     public void saveToFiles() throws IOException {
         synchronized (this) {
             try {
@@ -110,7 +206,29 @@ public class DataStore {
         }
         studentsMap.put(student.getId(), student);
         registeredEmails.add(emailLower);
+        if (shouldSyncDb()) {
+            try {
+                studentDAO.insert(student);
+            } catch (SQLException e) {
+                handleDbSyncError("addStudent", e);
+            }
+        }
         logActivity("New student registered: " + student.getName() + " (" + student.getCollege() + ")");
+        return true;
+    }
+
+    public boolean updateStudent(Student student) {
+        if (student == null || student.getId() == null || !studentsMap.containsKey(student.getId())) {
+            return false;
+        }
+        studentsMap.put(student.getId(), student);
+        if (shouldSyncDb()) {
+            try {
+                studentDAO.update(student);
+            } catch (SQLException e) {
+                handleDbSyncError("updateStudent", e);
+            }
+        }
         return true;
     }
 
@@ -143,6 +261,13 @@ public class DataStore {
         booksMap.put(book.getId(), book);
         uniqueSubjects.add(book.getSubject());
         uniqueAuthors.add(book.getAuthor());
+        if (shouldSyncDb()) {
+            try {
+                bookDAO.insert(book);
+            } catch (SQLException e) {
+                handleDbSyncError("addBook", e);
+            }
+        }
 
         logActivity("Book listed: \"" + book.getTitle() + "\" by " + book.getSellerName());
         return true;
@@ -172,6 +297,13 @@ public class DataStore {
             return false;
         }
         booksMap.put(updatedBook.getId(), updatedBook);
+        if (shouldSyncDb()) {
+            try {
+                bookDAO.update(updatedBook);
+            } catch (SQLException e) {
+                handleDbSyncError("updateBook", e);
+            }
+        }
         logActivity("Book updated: [" + updatedBook.getId() + "] " + updatedBook.getTitle());
         return true;
     }
@@ -181,6 +313,13 @@ public class DataStore {
             return false;
         }
         booksMap.remove(id);
+        if (shouldSyncDb()) {
+            try {
+                bookDAO.delete(id);
+            } catch (SQLException e) {
+                handleDbSyncError("deleteBook", e);
+            }
+        }
         logActivity("Book removed from catalog: [" + id + "]");
         return true;
     }
@@ -196,8 +335,58 @@ public class DataStore {
     public boolean addRequest(ExchangeRequest request) {
         if (request == null || request.getId() == null) return false;
         requestsMap.put(request.getId(), request);
+        if (shouldSyncDb()) {
+            try {
+                requestDAO.insert(request);
+            } catch (SQLException e) {
+                handleDbSyncError("addRequest", e);
+            }
+        }
         logActivity(request.getRequestType() + " request sent for: \"" + request.getBookTitle() + "\"");
         return true;
+    }
+
+    public boolean updateRequest(ExchangeRequest request) {
+        if (request == null || request.getId() == null || !requestsMap.containsKey(request.getId())) {
+            return false;
+        }
+        requestsMap.put(request.getId(), request);
+        if (shouldSyncDb()) {
+            try {
+                requestDAO.update(request);
+            } catch (SQLException e) {
+                handleDbSyncError("updateRequest", e);
+            }
+        }
+        return true;
+    }
+
+    public void syncAcceptRequest(ExchangeRequest request, Book targetBook) {
+        if (!shouldSyncDb() || request == null) return;
+        try {
+            requestDAO.acceptRequestTransaction(request, targetBook);
+        } catch (SQLException e) {
+            handleDbSyncError("acceptRequestTransaction", e);
+        }
+    }
+
+    public void syncCancelRequest(ExchangeRequest request, Book bookToReactivate) {
+        if (!shouldSyncDb() || request == null) return;
+        try {
+            requestDAO.cancelRequestTransaction(request, bookToReactivate);
+        } catch (SQLException e) {
+            handleDbSyncError("cancelRequestTransaction", e);
+        }
+    }
+
+    public void syncCompleteExchange(ExchangeRequest request, Book targetBook, Book offeredBook,
+                                     Student seller, Student requester) {
+        if (!shouldSyncDb() || request == null) return;
+        try {
+            requestDAO.completeExchangeTransaction(request, targetBook, offeredBook, seller, requester);
+        } catch (SQLException e) {
+            handleDbSyncError("completeExchangeTransaction", e);
+        }
     }
 
     public ExchangeRequest getRequest(String id) {
@@ -238,6 +427,16 @@ public class DataStore {
         if (seller != null) {
             seller.addRating(rating.getRating());
         }
+        if (shouldSyncDb()) {
+            try {
+                ratingDAO.insert(rating);
+                if (seller != null) {
+                    studentDAO.update(seller);
+                }
+            } catch (SQLException e) {
+                handleDbSyncError("addRating", e);
+            }
+        }
         logActivity("Review submitted for seller " + rating.getSellerId() + ": " + rating.getRating() + "★");
     }
 
@@ -271,6 +470,13 @@ public class DataStore {
             }
         }
         if (removed > 0) {
+            if (shouldSyncDb()) {
+                try {
+                    requestDAO.deleteClosedByStudent(studentId);
+                } catch (SQLException e) {
+                    handleDbSyncError("purgeClosedRequests", e);
+                }
+            }
             logActivity("Purged " + removed + " closed request(s) for student " + studentId);
         }
         return removed;
@@ -282,6 +488,13 @@ public class DataStore {
                 studentId.trim(), k -> new LinkedHashSet<>());
         boolean added = list.add(bookId.trim());
         if (added) {
+            if (shouldSyncDb()) {
+                try {
+                    wishlistDAO.insert(studentId.trim(), bookId.trim());
+                } catch (SQLException e) {
+                    handleDbSyncError("addToWishlist", e);
+                }
+            }
             logActivity("Added book [" + bookId + "] to wishlist of " + studentId);
         }
         return added;
@@ -293,6 +506,13 @@ public class DataStore {
         if (list == null) return false;
         boolean removed = list.remove(bookId.trim());
         if (removed) {
+            if (shouldSyncDb()) {
+                try {
+                    wishlistDAO.delete(studentId.trim(), bookId.trim());
+                } catch (SQLException e) {
+                    handleDbSyncError("removeFromWishlist", e);
+                }
+            }
             logActivity("Removed book [" + bookId + "] from wishlist of " + studentId);
         }
         return removed;
@@ -327,7 +547,23 @@ public class DataStore {
     public void addMessage(Message message) {
         if (message == null || message.getId() == null) return;
         messagesList.add(message);
+        if (shouldSyncDb()) {
+            try {
+                messageDAO.insert(message);
+            } catch (SQLException e) {
+                handleDbSyncError("addMessage", e);
+            }
+        }
         logActivity("Message sent from " + message.getSenderId() + " to " + message.getReceiverId());
+    }
+
+    public void syncMarkConversationRead(String readerId, String otherStudentId) {
+        if (!shouldSyncDb()) return;
+        try {
+            messageDAO.markConversationRead(readerId, otherStudentId);
+        } catch (SQLException e) {
+            handleDbSyncError("markConversationRead", e);
+        }
     }
 
     public List<Message> getAllMessages() {

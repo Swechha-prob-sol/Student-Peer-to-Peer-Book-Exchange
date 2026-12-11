@@ -82,6 +82,7 @@ public class ExchangeService {
         request.processStatusUpdate(RequestStatus.ACCEPTED);
         request.setTrackingStep(ExchangeRequest.STEP_ACCEPTED);
         book.setStatus("Pending");
+        store.syncAcceptRequest(request, book);
 
         store.logActivity("Request [" + requestId + "] accepted by seller " + request.getSellerName());
         return true;
@@ -98,6 +99,7 @@ public class ExchangeService {
         }
 
         request.processStatusUpdate(RequestStatus.REJECTED);
+        store.updateRequest(request);
         store.logActivity("Request [" + requestId + "] rejected by seller.");
         return true;
     }
@@ -114,12 +116,15 @@ public class ExchangeService {
 
         boolean wasAccepted = (request.getStatus() == RequestStatus.ACCEPTED);
         request.processStatusUpdate(RequestStatus.CANCELLED);
+        Book reactivatedBook = null;
         if (wasAccepted) {
             Book book = store.getBook(request.getBookId());
             if (book != null && "Pending".equalsIgnoreCase(book.getStatus())) {
                 book.setStatus("Active");
+                reactivatedBook = book;
             }
         }
+        store.syncCancelRequest(request, reactivatedBook);
         store.logActivity("Request [" + requestId + "] cancelled by requester.");
         return true;
     }
@@ -143,18 +148,23 @@ public class ExchangeService {
                     seller.incrementBooksSold();
                 }
             }
+            Book offeredBook = null;
+            Student requester = null;
             if (isExchange) {
                 if (request.getOfferedBookId() != null && !request.getOfferedBookId().trim().isEmpty()) {
-                    Book offeredBook = store.getBook(request.getOfferedBookId());
+                    offeredBook = store.getBook(request.getOfferedBookId());
                     if (offeredBook != null) {
                         offeredBook.setStatus("Exchanged");
                     }
                 }
-                Student requester = store.getStudent(request.getRequesterId());
+                requester = store.getStudent(request.getRequesterId());
                 if (requester != null) {
                     requester.incrementBooksExchanged();
                 }
             }
+            store.syncCompleteExchange(request, book, offeredBook, seller, requester);
+        } else if (advanced) {
+            store.updateRequest(request);
         }
         return advanced;
     }
