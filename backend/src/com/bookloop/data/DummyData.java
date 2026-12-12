@@ -40,7 +40,7 @@ public class DummyData {
             } catch (SQLException e) {
                 DBConnection.markUnavailable(e.getMessage());
                 store.setDatabaseConnected(false);
-                // Fall back quietly to CSV persistence below.
+                // MySQL fail hua toh chup-chaap neeche CSV fallback try kar lenge
             }
         } else {
             store.setDatabaseConnected(false);
@@ -94,7 +94,7 @@ public class DummyData {
         try {
             store.saveToFiles();
         } catch (IOException ignored) {
-            // In-memory store remains reset even if CSV export fails.
+            // CSV save fail bhi ho jaye toh in-memory store toh reset ho hi chuka hai
         }
         isInitialized = true;
         store.logActivity("System reset to baseline dummy dataset successfully.");

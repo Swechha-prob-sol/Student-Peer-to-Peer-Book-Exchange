@@ -490,7 +490,6 @@ public class FileStorageManager {
         }
     }
 
-    // saare saved data files delete krdo reset ke time
     public static Map<String, LinkedHashSet<String>> loadWishlists() throws IOException {
         Map<String, LinkedHashSet<String>> wishlists = new java.util.HashMap<>();
         File file = new File(WISHLIST_FILE);
@@ -545,6 +544,7 @@ public class FileStorageManager {
         return messages;
     }
 
+    // saare saved data files delete krdo reset ke time
     public static void deleteAllDataFiles() {
         String[] files = {
                 STUDENTS_FILE, BOOKS_FILE, REQUESTS_FILE, RATINGS_FILE,

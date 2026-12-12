@@ -19,7 +19,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.*;
 
-// Singleton in-memory store holding students, books, requests, ratings, wishlists, messages, and logs.
+// Singleton in-memory store - saare students, books, requests, ratings, wishlists, messages aur logs yahin rehte hain
 public class DataStore {
 
     private static DataStore instance;
@@ -129,7 +129,7 @@ public class DataStore {
                 RatingService.setNextRatingIdNum(Math.max(RatingService.getNextRatingIdNum(), meta[3]));
             }
         } catch (IOException ignored) {
-            // Optional metadata file absent or unreadable; ID counters remain synced from loaded records.
+            // metadata file nahi mili ya padh nahi paaye toh koi baat nahi, loaded records se ID counters sync ho jayenge
         }
 
         logActivity("Loaded " + studentsMap.size() + " students, " + booksMap.size() +
@@ -601,10 +601,7 @@ public class DataStore {
         return watchers;
     }
 
-    /**
-     * Finds students who either directly watch {@code bookId} or have a book with a matching
-     * subject/category on their wishlist (excluding {@code excludeStudentId}).
-     */
+    // un students ko dhoondhta hai jinhone ya toh yeh book wishlist ki hai, ya same subject/category ki koi aur book
     public synchronized Set<String> getWatchersForBookOrSubject(String bookId, String subject,
                                                                String category, String excludeStudentId) {
         Set<String> watchers = new LinkedHashSet<>();

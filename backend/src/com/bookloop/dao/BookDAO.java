@@ -12,9 +12,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Direct JDBC DAO for the {@code books} table.
- */
+// books table ke liye JDBC DAO
 public class BookDAO {
 
     private static final String SELECT_COLUMNS =

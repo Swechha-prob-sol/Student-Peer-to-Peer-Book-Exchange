@@ -11,14 +11,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 
-// Bounded generics, wildcards, and Collections utility helpers for catalog and UI lists.
+// catalog aur lists ke liye generic wildcard + Collections helpers
 public final class GenericCollectionUtil {
 
     private GenericCollectionUtil() {
         throw new UnsupportedOperationException("Utility class cannot be instantiated.");
     }
 
-    // Generic container holding a single page of items along with paging metadata.
+    // ek single page ke items aur pagination details rakhne ke liye wrapper class
     public static class PagedResult<T> {
         private final List<T> items;
         private final int page;

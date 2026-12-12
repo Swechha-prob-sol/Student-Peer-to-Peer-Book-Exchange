@@ -25,7 +25,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.*;
 
-// main console menu app for BookLoop book exchange (single flat 25-option menu)
+// main console app for BookLoop (flat 25-option menu hai sab kuch ek jagah)
 public class BookExchangeSystem {
 
     private final DataStore dataStore;
@@ -76,7 +76,7 @@ public class BookExchangeSystem {
             this.currentStudent = studentService.getAllStudents().get(0);
         }
 
-        // Start background daemon threads cleanly
+        // background daemon threads start kar rahe hain
         this.notificationWorker.start();
         this.autoSaveManager = new AutoSaveManager(dataStore, 60000);
         this.autoSaveManager.start();
@@ -319,7 +319,8 @@ public class BookExchangeSystem {
             } else if ("v".equals(cmd)) {
                 int targetPage = readIntChoice("Enter page number (1-" + page1.getTotalPages() + "): ",
                         1, page1.getTotalPages());
-                GenericCollectionUtil.PagedResult<Book> page = GenericCollectionUtil.paginate(available, targetPage, pageSize);
+                GenericCollectionUtil.PagedResult<Book> page =
+                        GenericCollectionUtil.paginate(available, targetPage, pageSize);
                 displayBookListBrief("Page " + page.getPage() + " of " + page.getTotalPages(), page.getItems());
             } else {
                 System.out.println("  Unknown command. Use N, P, V, or Q.");
@@ -514,7 +515,9 @@ public class BookExchangeSystem {
                 List<Book> active = bookService.getAvailableBooks();
                 double ceiling = readDouble("Maximum budget for Generic Predicate filter (Rs.): ", 0.0, 50000.0);
                 List<Book> affordable = GenericCollectionUtil.filterByPredicate(active, b -> b.getPrice() <= ceiling);
-                displayBookListBrief("Filtered via GenericCollectionUtil.filterByPredicate (<= Rs." + (int) ceiling + ")", affordable);
+                displayBookListBrief(
+                        "Filtered via GenericCollectionUtil.filterByPredicate (<= Rs." + (int) ceiling + ")",
+                        affordable);
                 GenericCollectionUtil.findMin(active, new BookPriceAscendingComparator())
                         .ifPresent(b -> System.out.println("Cheapest Book (findMin): " + b));
                 GenericCollectionUtil.findMax(active, new BookPriceDescendingComparator().reversed())
@@ -963,7 +966,9 @@ public class BookExchangeSystem {
                         (i + 1), r.getId(), r.getBookTitle(), r.getSellerName(), r.getSellerId());
             }
             System.out.println("  0. Enter Seller ID manually");
-            int sel = readIntChoice("Select transaction to review (0-" + reviewable.size() + "): ", 0, reviewable.size());
+            int sel = readIntChoice(
+                    "Select transaction to review (0-" + reviewable.size() + "): ",
+                    0, reviewable.size());
             if (sel > 0) {
                 ExchangeRequest chosen = reviewable.get(sel - 1);
                 linkedRequestId = chosen.getId();

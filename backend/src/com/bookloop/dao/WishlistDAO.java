@@ -12,9 +12,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Direct JDBC DAO for the {@code wishlist} join table.
- */
+// wishlist table ke liye JDBC DAO
 public class WishlistDAO {
 
     public boolean insert(String studentId, String bookId) throws SQLException {

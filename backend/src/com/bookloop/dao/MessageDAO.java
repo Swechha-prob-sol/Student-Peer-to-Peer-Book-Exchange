@@ -11,9 +11,7 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Direct JDBC DAO for the {@code messages} table.
- */
+// messages table ke liye JDBC DAO
 public class MessageDAO {
 
     private static final String SELECT_COLUMNS =

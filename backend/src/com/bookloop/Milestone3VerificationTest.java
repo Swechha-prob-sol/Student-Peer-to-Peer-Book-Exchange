@@ -28,7 +28,7 @@ import java.util.*;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 
-// test suite for milestone 3 features (recs, analytics, validation, exports, collections, threading, bulk import & JDBC)
+// milestone 3 ke saare features ka test suite (recs, analytics, validation, exports, threading, CSV import & JDBC)
 public class Milestone3VerificationTest {
 
     private static int testsPassed = 0;
@@ -500,7 +500,7 @@ public class Milestone3VerificationTest {
             assertCondition("BK207".equals(recent.get(0).getId()), "Most recently viewed book is first");
             assertCondition(recent.stream().noneMatch(b -> "BK201".equals(b.getId())), "Oldest viewed evicted");
 
-            // Undo edit check
+            // undo edit wala check
             Book bk205 = bookService.getBookById("BK205");
             double origPrice = bk205.getPrice();
             assertCondition(bookService.updateBookDetails("BK205", null, null, 999.0, null, null, null), "Book price updated");
@@ -515,8 +515,10 @@ public class Milestone3VerificationTest {
             Student requesterB = studentService.getStudentById("STU104"); // rating 5.0
             Book offeredByB = bookService.getBooksBySeller("STU104").get(0);
 
-            ExchangeRequest purchaseLow = exchangeService.createRequest("BK216", requesterA, "Purchase", null, "Buy BK216");
-            ExchangeRequest exchangeHigh = exchangeService.createRequest("BK216", requesterB, "Exchange", offeredByB.getId(), "Swap BK216");
+            ExchangeRequest purchaseLow = exchangeService.createRequest(
+                    "BK216", requesterA, "Purchase", null, "Buy BK216");
+            ExchangeRequest exchangeHigh = exchangeService.createRequest(
+                    "BK216", requesterB, "Exchange", offeredByB.getId(), "Swap BK216");
 
             List<ExchangeRequest> ranked = exchangeService.getPriorityPendingRequests(seller.getId());
             assertCondition(!ranked.isEmpty() && ranked.get(0).getId().equals(exchangeHigh.getId()),
@@ -552,7 +554,7 @@ public class Milestone3VerificationTest {
         });
 
         test("M3-26: Producer-Consumer NotificationQueue (wait/notifyAll), NotificationWorker & ThreadMonitor", () -> {
-            // Bounded wait/notifyAll check on capacity 2
+            // capacity 2 pe wait/notifyAll check kar rahe hain
             NotificationQueue smallQueue = new NotificationQueue(2);
             smallQueue.put("T", "STU101", "BK201", "Event 1");
             smallQueue.put("T", "STU101", "BK201", "Event 2");
@@ -563,7 +565,9 @@ public class Milestone3VerificationTest {
                 try {
                     smallQueue.put("T", "STU101", "BK201", "Event 3");
                     thirdEnqueued[0] = true;
-                } catch (InterruptedException ignored) {}
+                } catch (InterruptedException ignored) {
+                    // expected on interrupt
+                }
             }, "TestBlockedProducer");
             blockedProducer.start();
             Thread.sleep(100);
@@ -574,7 +578,7 @@ public class Milestone3VerificationTest {
             blockedProducer.join(1000);
             assertCondition(thirdEnqueued[0], "Blocked producer woke via notifyAll() and enqueued Event 3");
 
-            // End-to-end NotificationWorker + audit.log + ThreadMonitor check
+            // NotificationWorker + audit.log + ThreadMonitor end-to-end check
             File auditFile = new File("data/audit.log");
             long beforeLen = auditFile.exists() ? auditFile.length() : 0L;
             NotificationQueue liveQueue = new NotificationQueue(16);
@@ -583,7 +587,7 @@ public class Milestone3VerificationTest {
             Thread workerThread = worker.start();
 
             try {
-                // Cancel an accepted request so wishlist watcher receives BOOK_REACTIVATED notification
+                // accepted request cancel karke dekhte hain ki watcher ko BOOK_REACTIVATED alert milta hai ya nahi
                 Student seller = studentService.getStudentById("STU102");
                 Student buyer = studentService.getStudentById("STU103");
                 wishlistService.addToWishlist("STU101", "BK212");
@@ -602,7 +606,8 @@ public class Milestone3VerificationTest {
 
                 AutoSaveManager autoSave = new AutoSaveManager(store, 60000);
                 autoSave.start();
-                List<ThreadMonitor.ThreadInfo> threads = ThreadMonitor.getBackendThreadsSnapshot(autoSave, workerThread);
+                List<ThreadMonitor.ThreadInfo> threads =
+                        ThreadMonitor.getBackendThreadsSnapshot(autoSave, workerThread);
                 autoSave.shutdown();
                 autoSave.join(1000);
 
@@ -661,7 +666,7 @@ public class Milestone3VerificationTest {
             assertCondition("Pending".equalsIgnoreCase(bookService.getBookById("BK201").getStatus()),
                     "Book BK201 atomically transitioned to Pending");
 
-            // Restore baseline after concurrency stress test
+            // concurrency test ke baad baseline data wapas reset kar do
             DummyData.resetToDefault(store);
         });
 
@@ -670,16 +675,16 @@ public class Milestone3VerificationTest {
             try (BufferedWriter writer = new BufferedWriter(new FileWriter(tempCsv))) {
                 writer.write("title,author,isbn,subject,category,semester,edition,condition,price,listingType,preferredExchange,description,sellerId");
                 writer.newLine();
-                // Valid new book
+                // valid new book
                 writer.write("Effective Java,Joshua Bloch,978-0134685991,Java Programming,Computer Science,5,3rd Edition,Like New,590,FOR_SALE,,Best practices for Java,STU101");
                 writer.newLine();
-                // Duplicate of BK201 (title + author + STU102)
+                // BK201 ka duplicate (same title + author + seller)
                 writer.write("Introduction to Algorithms (CLRS),\"Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest\",978-0262033848,Data Structures and Algorithms,Computer Science,3,3rd Edition (MIT Press),Very Good,650,BOTH,,,STU102");
                 writer.newLine();
-                // Invalid price (-50) on line 4
+                // galat price (-50) line 4 pe
                 writer.write("Bad Price Book,Some Author,978-0134685991,Algorithms,Computer Science,4,1st,Good,-50,FOR_SALE,,Negative price,STU101");
                 writer.newLine();
-                // Malformed row (too few columns) on line 5
+                // adhoori row (kam columns) line 5 pe
                 writer.write("OnlyTwoCols,MissingData");
                 writer.newLine();
             }
@@ -707,7 +712,7 @@ public class Milestone3VerificationTest {
             int expectedNextBk = BookService.getNextBookIdNum();
             store.saveToFiles();
 
-            // Simulate lower runtime counter on restart before loadFromFiles()
+            // restart ke time counter reset simulate kar rahe hain loadFromFiles() se pehle
             StudentService.resetIdCounter();
             BookService.resetIdCounter();
             store.clearAll();
@@ -726,7 +731,7 @@ public class Milestone3VerificationTest {
             boolean reachable = DBConnection.refreshAvailability();
             if (!reachable) {
                 assertCondition(!store.isDatabaseConnected(), "Quiet fallback kept DataStore.isDatabaseConnected() == false when MySQL offline");
-                return false; // signals [SKIP]
+                return false; // [SKIP] dikhane ke liye
             }
 
             DBConnection.initializeSchema();
@@ -737,9 +742,13 @@ public class Milestone3VerificationTest {
             WishlistDAO wDao = new WishlistDAO();
             MessageDAO mDao = new MessageDAO();
 
-            Student testStu = new Student("STU998", "Jdbc Test", "jdbc.test@dtu.ac.in", "+91 90000 11111", "2026-12-11", "DTU", "CSE", 5);
-            Book testBook = new Book("BK998", "Jdbc Book", "Author", "978-0134685991", "DBMS", "CS", 4, "1st",
-                    Condition.GOOD, 300.0, ListingType.FOR_SALE, "", "Test", "STU998", "Jdbc Test", "DTU", 5.0, "Active", "2026-12-11");
+            Student testStu = new Student(
+                    "STU998", "Jdbc Test", "jdbc.test@dtu.ac.in", "+91 90000 11111",
+                    "2026-12-11", "DTU", "CSE", 5);
+            Book testBook = new Book(
+                    "BK998", "Jdbc Book", "Author", "978-0134685991", "DBMS", "CS", 4, "1st",
+                    Condition.GOOD, 300.0, ListingType.FOR_SALE, "", "Test",
+                    "STU998", "Jdbc Test", "DTU", 5.0, "Active", "2026-12-11");
             assertCondition(sDao.insert(testStu), "StudentDAO insert");
             assertCondition(bDao.insert(testBook), "BookDAO insert");
             assertCondition(wDao.insert("STU998", "BK998"), "WishlistDAO insert");

@@ -1,5 +1,5 @@
--- BookLoop MySQL Schema (Task 2: Barebones JDBC Persistence Layer)
--- Matches the 6 core entities: students, books, exchange_requests, ratings, wishlist, messages
+-- BookLoop MySQL schema
+-- 6 main tables hain: students, books, exchange_requests, ratings, wishlist, messages
 
 CREATE DATABASE IF NOT EXISTS bookloop
     CHARACTER SET utf8mb4
@@ -7,7 +7,7 @@ CREATE DATABASE IF NOT EXISTS bookloop
 
 USE bookloop;
 
--- 1. Students table (matches com.bookloop.model.Student / User)
+-- 1. Students table
 CREATE TABLE IF NOT EXISTS students (
     id              VARCHAR(32)  NOT NULL,
     name            VARCHAR(100) NOT NULL,
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS students (
     UNIQUE KEY uk_students_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 2. Books table (matches com.bookloop.model.Book / Item)
+-- 2. Books table
 CREATE TABLE IF NOT EXISTS books (
     id                 VARCHAR(32)  NOT NULL,
     seller_id          VARCHAR(32)  NOT NULL,
@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS books (
         ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 3. Exchange & Purchase Requests table (matches com.bookloop.model.ExchangeRequest / Request)
+-- 3. Exchange & purchase requests table
 CREATE TABLE IF NOT EXISTS exchange_requests (
     id                 VARCHAR(32)  NOT NULL,
     book_id            VARCHAR(32)  NOT NULL,
@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS exchange_requests (
         ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 4. Ratings & Reviews table (matches com.bookloop.model.Rating)
+-- 4. Ratings & reviews table
 CREATE TABLE IF NOT EXISTS ratings (
     id            VARCHAR(32)  NOT NULL,
     seller_id     VARCHAR(32)  NOT NULL,
@@ -110,7 +110,7 @@ CREATE TABLE IF NOT EXISTS ratings (
         ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 5. Wishlist table (composite primary key student_id + book_id)
+-- 5. Wishlist table (composite PK: student_id + book_id)
 CREATE TABLE IF NOT EXISTS wishlist (
     student_id VARCHAR(32) NOT NULL,
     book_id    VARCHAR(32) NOT NULL,
@@ -125,7 +125,7 @@ CREATE TABLE IF NOT EXISTS wishlist (
         ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 6. Messages table (matches com.bookloop.model.Message)
+-- 6. Messages table
 CREATE TABLE IF NOT EXISTS messages (
     id          VARCHAR(32) NOT NULL,
     sender_id   VARCHAR(32) NOT NULL,

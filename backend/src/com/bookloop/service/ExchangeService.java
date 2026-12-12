@@ -69,7 +69,8 @@ public class ExchangeService {
             }
 
             // khud ki book pe req nhi dal skte + basic checks
-            ValidationUtil.validateExchangeRequest(bookId, book.getSellerId(), requester.getId(), requestType, offeredBookId);
+            ValidationUtil.validateExchangeRequest(
+                    bookId, book.getSellerId(), requester.getId(), requestType, offeredBookId);
 
             String offeredTitle = "";
             if ("Exchange".equalsIgnoreCase(requestType) && offeredBookId != null && !offeredBookId.trim().isEmpty()) {

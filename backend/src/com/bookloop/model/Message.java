@@ -3,7 +3,7 @@ package com.bookloop.model;
 import com.bookloop.interfaces.Displayable;
 import java.util.Objects;
 
-// Represents a direct peer message between two students about a book listing.
+// do students ke beech direct message represent karta hai (kisi book listing ke regarding)
 public class Message implements Displayable {
     private static int messageCounter = 500;
 

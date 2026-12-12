@@ -15,7 +15,7 @@ import java.util.*;
 import java.util.function.*;
 import java.util.stream.Collectors;
 
-// core verification suite for milestones 1 and 2 (OOP, collections, strings, exceptions, threading, file I/O)
+// milestones 1 aur 2 ke core features test karne ka suite (OOP, collections, strings, exceptions, threading, file I/O)
 public class BackendVerificationTest {
 
     private static int testsPassed = 0;

@@ -14,10 +14,7 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Direct JDBC DAO for the {@code exchange_requests} table, including explicit
- * multi-table transactions for accepting, cancelling, and completing exchanges/sales.
- */
+// exchange_requests table ka DAO (accept, cancel, complete ke liye multi-table transactions bhi yahin hain)
 public class ExchangeRequestDAO {
 
     private static final String SELECT_COLUMNS =
@@ -116,27 +113,17 @@ public class ExchangeRequestDAO {
         }
     }
 
-    /**
-     * Explicit JDBC transaction for accepting a request and reserving the target book
-     * ({@code status = 'Pending'}) atomically.
-     */
+    // request accept karke target book ko Pending mark karta hai ek hi transaction me
     public boolean acceptRequestTransaction(ExchangeRequest request, Book targetBook) throws SQLException {
         return updateRequestAndBookStatusTransaction(request, targetBook);
     }
 
-    /**
-     * Explicit JDBC transaction for cancelling a request and restoring an accepted book
-     * back to {@code 'Active'} atomically if applicable.
-     */
+    // request cancel hone pe agar book Pending thi toh wapas Active kar deta hai atomically
     public boolean cancelRequestTransaction(ExchangeRequest request, Book bookToReactivate) throws SQLException {
         return updateRequestAndBookStatusTransaction(request, bookToReactivate);
     }
 
-    /**
-     * Explicit JDBC transaction for completing an exchange or purchase:
-     * atomically updates the request status/step, target book status ({@code Sold} or {@code Exchanged}),
-     * offered book status (for 1-to-1 exchanges), and seller/requester completion counters.
-     */
+    // exchange ya sale complete hone pe request, book(s), aur seller/buyer counters ek saath update karta hai
     public boolean completeExchangeTransaction(ExchangeRequest request, Book targetBook, Book offeredBook,
                                                Student seller, Student requester) throws SQLException {
         try (Connection conn = DBConnection.getConnection()) {
@@ -201,7 +188,7 @@ public class ExchangeRequestDAO {
                 try {
                     conn.setAutoCommit(originalAutoCommit);
                 } catch (SQLException ignored) {
-                    // Best-effort restore before closing.
+                    // close hone se pehle autoCommit wapas restore karne ki koshish
                 }
             }
         }
@@ -242,7 +229,7 @@ public class ExchangeRequestDAO {
                 try {
                     conn.setAutoCommit(originalAutoCommit);
                 } catch (SQLException ignored) {
-                    // Best-effort restore before closing.
+                    // close hone se pehle autoCommit wapas restore karne ki koshish
                 }
             }
         }

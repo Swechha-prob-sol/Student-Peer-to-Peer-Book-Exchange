@@ -22,17 +22,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Bulk-imports validated {@link Book} listings from CSV files using {@link FileReader},
- * {@link BufferedReader} ({@code try-with-resources}), {@link StringUtils#parseCSVLine(String)},
- * and row-by-row {@link ValidationUtil} checks, persisting valid records to {@link DataStore}
- * and MySQL (when connected).
- */
+// CSV files se validated book listings bulk-import karta hai (BufferedReader + ValidationUtil checks),
+// aur valid records ko DataStore aur MySQL (agar connected ho) me save kar deta hai.
 public class CsvImportService {
 
-    /**
-     * Summary of a bulk CSV import run, including per-line validation errors.
-     */
+    // bulk CSV import ka result summary (kitne add hue, duplicates skip, aur line-by-line errors)
     public static final class ImportResult {
         private final String sourceFile;
         private final int totalRowsProcessed;
@@ -81,7 +75,8 @@ public class CsvImportService {
 
         @Override
         public String toString() {
-            return String.format("[IMPORT] %s -> Imported: %d | Skipped Duplicates: %d | Errors: %d (Processed %d row(s))",
+            return String.format(
+                    "[IMPORT] %s -> Imported: %d | Skipped Duplicates: %d | Errors: %d (Processed %d row(s))",
                     sourceFile, importedCount, skippedDuplicateCount, errorMessages.size(), totalRowsProcessed);
         }
     }
@@ -90,16 +85,8 @@ public class CsvImportService {
         return importBooksFromCsv(filePath, store, null);
     }
 
-    /**
-     * Reads and validates book records from {@code filePath}.
-     * Supported header columns (case-insensitive): {@code id} / {@code book_id} (optional),
-     * {@code title}, {@code author}, {@code isbn}, {@code subject}, {@code category},
-     * {@code semester}, {@code edition}, {@code condition} / {@code book_condition},
-     * {@code price} / {@code price_inr}, {@code listingType} / {@code listing_type},
-     * {@code preferredExchange} / {@code preferred_exchange}, {@code description},
-     * {@code sellerId} / {@code seller_id}.
-     * Headerless CSVs are parsed as {@code title,author,isbn,subject,category,semester,edition,condition,price,listingType,preferredExchange,description,sellerId}.
-     */
+    // CSV file read aur validate karta hai; header ho toh column names match karega,
+    // warna default column order maan lega (title, author, isbn, subject, ... sellerId).
     public ImportResult importBooksFromCsv(String filePath, DataStore store, Student defaultSeller) throws IOException {
         if (filePath == null || filePath.trim().isEmpty()) {
             throw new IllegalArgumentException("CSV file path cannot be empty.");
@@ -177,8 +164,12 @@ public class CsvImportService {
         boolean hasAuthor = false;
         for (String f : fields) {
             String norm = normalizeKey(f);
-            if ("title".equals(norm)) hasTitle = true;
-            if ("author".equals(norm)) hasAuthor = true;
+            if ("title".equals(norm)) {
+                hasTitle = true;
+            }
+            if ("author".equals(norm)) {
+                hasAuthor = true;
+            }
         }
         return hasTitle && hasAuthor;
     }
@@ -187,9 +178,15 @@ public class CsvImportService {
         Map<String, Integer> map = new HashMap<>();
         for (int i = 0; i < fields.length; i++) {
             String norm = normalizeKey(fields[i]);
-            if ("bookid".equals(norm)) norm = "id";
-            if ("bookcondition".equals(norm)) norm = "condition";
-            if ("priceinr".equals(norm)) norm = "price";
+            if ("bookid".equals(norm)) {
+                norm = "id";
+            }
+            if ("bookcondition".equals(norm)) {
+                norm = "condition";
+            }
+            if ("priceinr".equals(norm)) {
+                norm = "price";
+            }
             if (!norm.isEmpty()) {
                 map.putIfAbsent(norm, i);
             }

@@ -86,7 +86,7 @@ public class RatingService {
                     && req.getRequesterId().equalsIgnoreCase(reviewer.getId())
                     && req.getStatus() == RequestStatus.COMPLETED
                     && req.getTrackingStep() == ExchangeRequest.STEP_COMPLETED) {
-                if (req.advanceTrackingStep()) { // Advances from step 4 to step 5 (Review Submitted)
+                if (req.advanceTrackingStep()) { // step 4 se step 5 (Review Submitted) pe bhej do
                     store.updateRequest(req);
                 }
             }

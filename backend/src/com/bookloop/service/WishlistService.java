@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-// Manages per-student book wishlists and book watcher lookups.
+// har student ki wishlist aur watchers manage karne ke liye
 public class WishlistService {
     private final DataStore store;
 

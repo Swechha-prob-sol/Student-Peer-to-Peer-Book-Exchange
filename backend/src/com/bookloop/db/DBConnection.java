@@ -9,11 +9,8 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Properties;
 
-/**
- * Barebones JDBC connection manager for BookLoop MySQL persistence.
- * Loads configuration from {@code backend/db.properties} with safe defaults,
- * probes MySQL availability quietly, and initializes schema tables on demand.
- */
+// MySQL JDBC connection helper - backend/db.properties se config load karta hai,
+// quietly check karta hai ki MySQL chal raha hai ya nahi, aur zaroorat pe tables bana deta hai.
 public final class DBConnection {
 
     private static final String DEFAULT_URL =
@@ -38,9 +35,7 @@ public final class DBConnection {
         throw new UnsupportedOperationException("DBConnection is a utility class.");
     }
 
-    /**
-     * Loads {@code backend/db.properties} if not already loaded.
-     */
+    // db.properties load kar lo agar pehle se load nahi hui
     private static synchronized void ensureConfigLoaded() {
         if (configLoaded) {
             return;
@@ -48,10 +43,7 @@ public final class DBConnection {
         reloadConfig();
     }
 
-    /**
-     * Reloads JDBC URL, user, and password from {@code backend/db.properties},
-     * falling back to sensible local MySQL defaults if the file is absent.
-     */
+    // backend/db.properties se URL/user/password dubara load karta hai (file na mile toh local defaults use honge)
     public static synchronized void reloadConfig() {
         dbUrl = DEFAULT_URL;
         dbUser = DEFAULT_USER;
@@ -76,7 +68,7 @@ public final class DBConnection {
                         dbPassword = pass;
                     }
                 } catch (IOException ignored) {
-                    // Fall back quietly to defaults if properties file cannot be read.
+                    // properties file na padh paaye toh defaults hi chalne do
                 }
                 break;
             }
@@ -84,28 +76,18 @@ public final class DBConnection {
         configLoaded = true;
     }
 
-    /**
-     * Opens a new JDBC {@link Connection} via {@link DriverManager#getConnection(String, String, String)}.
-     *
-     * @return an open MySQL JDBC connection
-     * @throws SQLException if MySQL is unreachable or credentials fail
-     */
+    // naya JDBC Connection open karta hai
     public static Connection getConnection() throws SQLException {
         ensureConfigLoaded();
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
         } catch (ClassNotFoundException ignored) {
-            // DriverManager auto-discovery handles JDBC 4+ drivers if present on classpath.
+            // JDBC 4+ driver classpath me hoga toh DriverManager khud pakad lega
         }
         return DriverManager.getConnection(dbUrl, dbUser, dbPassword);
     }
 
-    /**
-     * Quietly checks whether local MySQL is reachable and caches the result.
-     * Never prints noisy stack traces when MySQL is offline.
-     *
-     * @return {@code true} if a connection to MySQL succeeds; {@code false} otherwise
-     */
+    // bina noisy stack trace print kiye check karta hai ki local MySQL reachable hai ya nahi
     public static synchronized boolean isAvailable() {
         if (!probed) {
             return refreshAvailability();
@@ -113,11 +95,7 @@ public final class DBConnection {
         return available;
     }
 
-    /**
-     * Re-probes MySQL connectivity quietly and updates the cached availability flag.
-     *
-     * @return {@code true} if MySQL is currently reachable; {@code false} otherwise
-     */
+    // dubara MySQL check karke availability flag update karta hai
     public static synchronized boolean refreshAvailability() {
         ensureConfigLoaded();
         int previousTimeout = DriverManager.getLoginTimeout();
@@ -135,16 +113,12 @@ public final class DBConnection {
         return available;
     }
 
-    /**
-     * Returns the cached connectivity status without triggering a fresh probe.
-     */
+    // bina naye probe ke cached connection status return karta hai
     public static boolean isConnected() {
         return available;
     }
 
-    /**
-     * Marks MySQL unavailable (e.g., if a runtime query fails due to lost server connection).
-     */
+    // MySQL ko unavailable mark kar deta hai (jaise agar runtime pe connection toot jaye)
     public static synchronized void markUnavailable(String reason) {
         available = false;
         probed = true;
@@ -167,12 +141,7 @@ public final class DBConnection {
         return lastError;
     }
 
-    /**
-     * Runs {@code CREATE TABLE IF NOT EXISTS} DDL statements for all 6 BookLoop tables
-     * using {@link Statement#execute(String)}.
-     *
-     * @throws SQLException if schema creation fails
-     */
+    // saare 6 BookLoop tables ke liye CREATE TABLE IF NOT EXISTS run karta hai
     public static void initializeSchema() throws SQLException {
         String createStudents = "CREATE TABLE IF NOT EXISTS students ("
                 + "id VARCHAR(32) NOT NULL, "
@@ -307,12 +276,7 @@ public final class DBConnection {
         }
     }
 
-    /**
-     * Clears all rows from the 6 application tables in foreign-key-safe order
-     * inside a single transaction.
-     *
-     * @throws SQLException if database deletion fails
-     */
+    // FK order ke hisaab se saare 6 tables clear karta hai ek single transaction me
     public static void clearAllTables() throws SQLException {
         String[] deleteStatements = {
                 "DELETE FROM messages",
@@ -342,7 +306,7 @@ public final class DBConnection {
                 try {
                     conn.setAutoCommit(originalAutoCommit);
                 } catch (SQLException ignored) {
-                    // Best-effort restore before closing.
+                    // close se pehle autoCommit wapas set karne ki koshish
                 }
             }
         }

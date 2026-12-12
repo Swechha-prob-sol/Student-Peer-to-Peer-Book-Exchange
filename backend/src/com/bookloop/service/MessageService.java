@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-// Handles direct peer-to-peer messaging between students.
+// students ke beech direct messaging handle karta hai
 public class MessageService {
     public static final int DEFAULT_NEXT_ID = 504;
     private static final DateTimeFormatter TS_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");

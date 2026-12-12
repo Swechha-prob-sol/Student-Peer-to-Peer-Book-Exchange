@@ -12,10 +12,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Daemon consumer implementing {@link Runnable} that drains {@link NotificationQueue},
- * stores per-student/global wishlist alerts in memory, and appends structured audit entries to {@code data/audit.log}.
- */
+// background daemon consumer jo NotificationQueue se events uthata hai,
+// alerts memory me rakhta hai aur data/audit.log me append karta rehta hai
 public class NotificationWorker implements Runnable {
 
     public static final String DEFAULT_AUDIT_LOG = "data" + File.separator + "audit.log";

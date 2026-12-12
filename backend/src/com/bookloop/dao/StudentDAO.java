@@ -10,9 +10,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Direct JDBC DAO for the {@code students} table.
- */
+// students table ke liye JDBC DAO
 public class StudentDAO {
 
     private static final String SELECT_COLUMNS =

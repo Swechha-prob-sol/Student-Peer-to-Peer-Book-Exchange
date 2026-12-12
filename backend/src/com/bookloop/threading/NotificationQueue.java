@@ -5,17 +5,12 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-/**
- * Bounded producer-consumer queue using intrinsic monitor locks ({@code synchronized},
- * {@code wait()}, and {@code notifyAll()}) with guarded {@code while} loops.
- */
+// bounded producer-consumer queue using synchronized, wait(), aur notifyAll() loops
 public class NotificationQueue {
 
     private static final DateTimeFormatter TS_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    /**
-     * Immutable notification payload published by marketplace services and consumed by {@link NotificationWorker}.
-     */
+    // immutable notification event jo services push karti hain aur NotificationWorker consume karta hai
     public static final class NotificationEvent {
         private final String eventType;
         private final String targetStudentId;
@@ -81,9 +76,7 @@ public class NotificationQueue {
         this.capacity = capacity;
     }
 
-    /**
-     * Inserts an event, waiting while the bounded queue is full.
-     */
+    // event queue me daalta hai (agar queue full ho toh wait karega)
     public synchronized void put(NotificationEvent event) throws InterruptedException {
         if (event == null) {
             return;
@@ -98,18 +91,13 @@ public class NotificationQueue {
         notifyAll();
     }
 
-    /**
-     * Convenience overload to enqueue a notification directly.
-     */
+    // direct values pass karke notification queue me daalne ka helper
     public void put(String eventType, String targetStudentId, String bookId, String message)
             throws InterruptedException {
         put(new NotificationEvent(eventType, targetStudentId, bookId, message));
     }
 
-    /**
-     * Removes and returns the next event, waiting while the queue is empty.
-     * Returns {@code null} only if the queue is closed and empty.
-     */
+    // agla event nikaalta hai (queue empty ho toh wait karega; close + empty hone pe null return)
     public synchronized NotificationEvent take() throws InterruptedException {
         while (queue.isEmpty() && !closed) {
             wait();

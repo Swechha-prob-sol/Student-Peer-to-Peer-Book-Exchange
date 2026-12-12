@@ -6,10 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Utility for inspecting live backend thread metadata ({@code name}, {@code priority},
- * {@code daemon}, and {@link Thread.State}).
- */
+// live backend threads ki details (name, priority, daemon, state) check karne ka utility
 public final class ThreadMonitor {
 
     public static final class ThreadInfo {
@@ -65,10 +62,7 @@ public final class ThreadMonitor {
         throw new UnsupportedOperationException("ThreadMonitor is a utility class.");
     }
 
-    /**
-     * Returns snapshots for key BookLoop backend threads ({@code main}, {@code AutoSave-Daemon},
-     * {@code Notification-Worker}) plus any explicitly supplied tracked threads.
-     */
+    // main, AutoSave-Daemon, aur Notification-Worker (plus extra tracked threads) ka snapshot nikaalta hai
     public static List<ThreadInfo> getBackendThreadsSnapshot(Thread... trackedThreads) {
         Map<String, Thread> byName = new LinkedHashMap<>();
 
@@ -94,9 +88,7 @@ public final class ThreadMonitor {
         return result;
     }
 
-    /**
-     * Returns snapshots for all currently live JVM threads.
-     */
+    // JVM ke saare live threads ka snapshot return karta hai
     public static List<ThreadInfo> getAllLiveThreadsSnapshot() {
         List<ThreadInfo> result = new ArrayList<>();
         for (Thread t : Thread.getAllStackTraces().keySet()) {

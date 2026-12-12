@@ -10,9 +10,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Direct JDBC DAO for the {@code ratings} table.
- */
+// ratings table ke liye JDBC DAO
 public class RatingDAO {
 
     private static final String SELECT_COLUMNS =

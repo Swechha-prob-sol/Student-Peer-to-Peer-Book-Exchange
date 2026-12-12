@@ -22,7 +22,7 @@ import java.util.ListIterator;
 import java.util.Map;
 import java.util.Set;
 
-// Handles book catalog operations: add, search, sort, update, undo, paging, and delete.
+// book catalog ke saare operations handle karta hai - add, search, sort, update, undo, paging aur delete
 public class BookService {
     private static class BookSnapshot {
         final String title;
